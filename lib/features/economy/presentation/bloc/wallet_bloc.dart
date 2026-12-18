@@ -9,6 +9,13 @@ import '../../domain/repositories/wallet_repository.dart';
 import 'wallet_event.dart';
 import 'wallet_state.dart';
 
+/// Procesa los eventos de uno en uno y en orden de llegada (como `sequential`
+/// de bloc_concurrency, sin añadir la dependencia). Con el modo concurrente por
+/// defecto, un handler lento podía emitir un saldo viejo DESPUÉS de uno más
+/// reciente (p. ej. ganar y gastar casi a la vez) y la UI mostraba mal el saldo.
+EventTransformer<WalletEvent> _sequential() =>
+    (events, mapper) => events.asyncExpand(mapper);
+
 class WalletBloc extends Bloc<WalletEvent, WalletState> {
   final WalletRepository repository;
   final EarnCoins earnCoins;
@@ -25,13 +32,21 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
     required this.recordRun,
     required this.unlockPart,
   }) : super(const WalletState()) {
-    on<LoadWallet>(_onLoad);
-    on<EarnCoinsEvent>(_onEarnCoins);
-    on<SpendCoinsEvent>(_onSpendCoins);
-    on<ClaimRouletteEvent>(_onClaimRoulette);
-    on<OpenChestEvent>(_onOpenChest);
-    on<RecordRunEvent>(_onRecordRun);
-    on<UnlockPartEvent>(_onUnlockPart);
+    // Un único handler para todo el evento sellado: así el orden se garantiza
+    // ENTRE tipos distintos (un transformer por `on<Tipo>` solo serializa los
+    // eventos de ese mismo tipo).
+    on<WalletEvent>(
+      (event, emit) => switch (event) {
+        LoadWallet() => _onLoad(event, emit),
+        EarnCoinsEvent() => _onEarnCoins(event, emit),
+        SpendCoinsEvent() => _onSpendCoins(event, emit),
+        ClaimRouletteEvent() => _onClaimRoulette(event, emit),
+        OpenChestEvent() => _onOpenChest(event, emit),
+        RecordRunEvent() => _onRecordRun(event, emit),
+        UnlockPartEvent() => _onUnlockPart(event, emit),
+      },
+      transformer: _sequential(),
+    );
   }
 
   Future<void> _onLoad(LoadWallet _, Emitter<WalletState> emit) async {

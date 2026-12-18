@@ -104,10 +104,13 @@ class PlayerComponent extends PositionComponent with HasGameReference<BrixRunGam
     }
   }
 
-  void jump() {
-    if (_state != PlayerState.running) return;
+  /// Inicia un salto. Devuelve `true` solo si el salto arranca de verdad (estaba
+  /// corriendo); saltar en el aire, agachado o muerto no hace nada.
+  bool jump() {
+    if (_state != PlayerState.running) return false;
     _state = PlayerState.jumping;
     _jumpProgress = 0;
+    return true;
   }
 
   /// Inicia el agachado. Devuelve `true` solo si de verdad arranca (no estaba ya

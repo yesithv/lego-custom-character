@@ -29,8 +29,8 @@ WalletModel _wallet({
       lastPlayDate: lastPlayDate,
     );
 
-WalletRepositoryImpl _repo(WalletModel m) =>
-    WalletRepositoryImpl(_FakeWalletDs(m));
+WalletRepositoryImpl _repo(WalletModel m, {DateTime Function()? now}) =>
+    WalletRepositoryImpl(_FakeWalletDs(m), now: now);
 
 void main() {
   group('earnCoins', () {
@@ -97,6 +97,37 @@ void main() {
         reason: 'no se duplica la pieza',
       );
     });
+
+    test('coste 0 entrega la pieza (ya pagada por IAP o gemas)', () async {
+      final repo = _repo(_wallet(coins: 5));
+      final r = await repo.unlockPart('premium_x', 0);
+      expect(r.success, isTrue);
+      expect(r.wallet.coins, 5);
+      expect(r.wallet.unlockedParts, contains('premium_x'));
+    });
+  });
+
+  group('importes inválidos no mueven el saldo (F-004)', () {
+    test('spendCoins negativo se rechaza', () async {
+      final repo = _repo(_wallet(coins: 100, earned: 100));
+      final w = await repo.spendCoins(-500);
+      expect(w.coins, 100);
+    });
+
+    test('earnCoins negativo se rechaza', () async {
+      final repo = _repo(_wallet(coins: 100, earned: 100));
+      final w = await repo.earnCoins(-50);
+      expect(w.coins, 100);
+      expect(w.totalCoinsEarned, 100);
+    });
+
+    test('unlockPart con coste negativo falla y no acuña monedas', () async {
+      final repo = _repo(_wallet(coins: 100));
+      final r = await repo.unlockPart('premium_x', -1000);
+      expect(r.success, isFalse);
+      expect(r.wallet.coins, 100);
+      expect(r.wallet.unlockedParts, isEmpty);
+    });
   });
 
   group('recordRunCompletion — racha por días', () {
@@ -121,6 +152,85 @@ void main() {
       final repo = _repo(_wallet(runStreak: 7, lastPlayDate: old));
       final w = await repo.recordRunCompletion(0);
       expect(w.runStreak, 1);
+    });
+
+    // Casos con reloj fijo (F-003): la racha cuenta DÍAS DE CALENDARIO.
+    Future<int> streakAfter({
+      required int streak,
+      required DateTime last,
+      required DateTime now,
+    }) async {
+      final repo =
+          _repo(_wallet(runStreak: streak, lastPlayDate: last), now: () => now);
+      return (await repo.recordRunCompletion(0)).runStreak;
+    }
+
+    test('otra carrera el mismo día mantiene la racha', () async {
+      expect(
+        await streakAfter(
+          streak: 4,
+          last: DateTime(2026, 3, 10, 9, 0),
+          now: DateTime(2026, 3, 10, 21, 0),
+        ),
+        4,
+      );
+    });
+
+    test('jugar 23:50 y luego 00:10 del día siguiente suma uno', () async {
+      expect(
+        await streakAfter(
+          streak: 4,
+          last: DateTime(2026, 3, 10, 23, 50),
+          now: DateTime(2026, 3, 11, 0, 10),
+        ),
+        5,
+      );
+    });
+
+    test('saltarse un día de calendario reinicia aunque pasen < 48 h',
+        () async {
+      expect(
+        await streakAfter(
+          streak: 5,
+          last: DateTime(2026, 3, 10, 23, 0),
+          now: DateTime(2026, 3, 12, 22, 0), // 47 h después, día 11 sin jugar
+        ),
+        1,
+      );
+    });
+
+    test('el día siguiente cuenta aunque cambie de mes', () async {
+      expect(
+        await streakAfter(
+          streak: 2,
+          last: DateTime(2026, 3, 31, 20, 0),
+          now: DateTime(2026, 4, 1, 8, 0),
+        ),
+        3,
+      );
+    });
+
+    test('el cambio de horario (día de 23 h) no rompe la racha', () async {
+      // Último domingo de marzo en Europa: el día dura 23 h en hora local.
+      expect(
+        await streakAfter(
+          streak: 3,
+          last: DateTime(2026, 3, 29, 0, 30),
+          now: DateTime(2026, 3, 30, 0, 15),
+        ),
+        4,
+      );
+    });
+
+    test('la primera carrera del día con racha 0 la deja en 1', () async {
+      expect(
+        await streakAfter(
+          streak: 0,
+          last: DateTime(2026, 3, 10, 9, 0),
+          now: DateTime(2026, 3, 10, 10, 0),
+        ),
+        1,
+      );
     });
   });
 }

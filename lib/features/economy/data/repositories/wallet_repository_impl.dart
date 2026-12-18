@@ -11,7 +11,11 @@ class WalletRepositoryImpl implements WalletRepository {
   final WalletLocalDatasource _datasource;
   final _rng = Random();
 
-  WalletRepositoryImpl(this._datasource);
+  /// Reloj inyectable (los tests fijan la fecha para probar la racha).
+  final DateTime Function() _now;
+
+  WalletRepositoryImpl(this._datasource, {DateTime Function()? now})
+      : _now = now ?? DateTime.now;
 
   @override
   Future<Wallet> getWallet() async => _datasource.getWallet().toEntity();
@@ -19,6 +23,8 @@ class WalletRepositoryImpl implements WalletRepository {
   @override
   Future<Wallet> earnCoins(int amount) async {
     final m = _datasource.getWallet();
+    // Ganar 0 o una cantidad negativa nunca debe mover el saldo.
+    if (amount <= 0) return m.toEntity();
     final updated = m.toEntity().copyWith(
           coins: m.coins + amount,
           totalCoinsEarned: m.totalCoinsEarned + amount,
@@ -30,7 +36,8 @@ class WalletRepositoryImpl implements WalletRepository {
   @override
   Future<Wallet> spendCoins(int amount) async {
     final m = _datasource.getWallet();
-    if (m.coins < amount) return m.toEntity();
+    // Un gasto negativo sumaría monedas: se rechaza igual que la falta de saldo.
+    if (amount <= 0 || m.coins < amount) return m.toEntity();
     final updated = m.toEntity().copyWith(coins: m.coins - amount);
     await _datasource.saveWallet(WalletModel.fromEntity(updated));
     return updated;
@@ -111,18 +118,27 @@ class WalletRepositoryImpl implements WalletRepository {
   @override
   Future<Wallet> recordRunCompletion(int coinsEarned) async {
     final m = _datasource.getWallet();
-    final now = DateTime.now();
+    final now = _now();
     final last = m.lastPlayDate;
 
-    final isConsecutive = last != null &&
-        now.difference(last).inDays <= 1 &&
-        (now.day != last.day || now.month != last.month);
+    // Racha por días de calendario (hora local): otra carrera el mismo día la
+    // mantiene, la del día siguiente la sube y saltarse un día la reinicia.
+    final int newStreak;
+    if (last == null) {
+      newStreak = 1;
+    } else {
+      final daysApart = _calendarDay(now).difference(_calendarDay(last)).inDays;
+      newStreak = switch (daysApart) {
+        0 => max(m.runStreak, 1),
+        1 => m.runStreak + 1,
+        _ => 1,
+      };
+    }
 
-    final newStreak = isConsecutive ? m.runStreak + 1 : 1;
-
+    final earned = max(coinsEarned, 0);
     final updated = m.toEntity().copyWith(
-          coins: m.coins + coinsEarned,
-          totalCoinsEarned: m.totalCoinsEarned + coinsEarned,
+          coins: m.coins + earned,
+          totalCoinsEarned: m.totalCoinsEarned + earned,
           runStreak: newStreak,
           lastPlayDate: now,
         );
@@ -130,11 +146,19 @@ class WalletRepositoryImpl implements WalletRepository {
     return updated;
   }
 
+  /// Medianoche UTC del día de calendario local de [t]. Comparar en UTC evita
+  /// que un cambio de horario (23 h o 25 h) altere la diferencia en días.
+  static DateTime _calendarDay(DateTime t) => DateTime.utc(t.year, t.month, t.day);
+
   @override
   Future<({Wallet wallet, bool success})> unlockPart(
       String partId, int cost) async {
     final m = _datasource.getWallet();
-    if (m.coins < cost) return (wallet: m.toEntity(), success: false);
+    // Coste 0 = entrega ya pagada por otra vía (IAP, canje de gemas); un coste
+    // negativo sumaría monedas y se rechaza.
+    if (cost < 0 || m.coins < cost) {
+      return (wallet: m.toEntity(), success: false);
+    }
     final parts = List<String>.from(m.unlockedParts);
     if (!parts.contains(partId)) parts.add(partId);
     final updated = m.toEntity().copyWith(
