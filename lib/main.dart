@@ -13,6 +13,7 @@ import 'features/economy/presentation/bloc/wallet_bloc.dart';
 import 'features/economy/presentation/bloc/wallet_event.dart';
 import 'features/missions/presentation/bloc/mission_bloc.dart';
 import 'features/missions/presentation/bloc/mission_event.dart';
+import 'features/monetization/domain/usecases/reconcile_owned_content.dart';
 import 'features/ranking/presentation/bloc/ranking_bloc.dart';
 
 void main() async {
@@ -28,6 +29,14 @@ void main() async {
     lockPortraitOrientation(),
     initDependencies(),
   ]);
+  // Repara packs comprados que quedaron sin sus accesorios (app cerrada a mitad
+  // de la entrega, compras restauradas tras borrar datos) antes de que el
+  // wallet se cargue en la UI. Es idempotente y no bloquea el arranque si falla.
+  try {
+    await sl<ReconcileOwnedContent>()();
+  } catch (error, stack) {
+    debugPrint('reconcile-owned-content: $error\n$stack');
+  }
   // Registra el arranque (sesión + primer uso + día activo).
   sl<AnalyticsService>().startSession();
   // Precarga los efectos de sonido en segundo plano (sin bloquear el arranque)

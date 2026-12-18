@@ -68,12 +68,35 @@ class InAppPurchaseStoreRepository implements StoreRepository {
       : _iap = iap ?? InAppPurchase.instance {
     _sub = _iap.purchaseStream.listen(
       _onPurchases,
-      onError: (_) {},
+      onError: _onStreamError,
     );
   }
 
   /// Cancela la suscripción al stream de la tienda.
   void dispose() => _sub?.cancel();
+
+  /// El servicio de la tienda falló (p. ej. se desconectó Google Play Billing).
+  /// Las compras en curso se resuelven como fallidas para que la UI no se
+  /// quede esperando una respuesta que ya no va a llegar.
+  void _onStreamError(Object error) {
+    final pending = Map.of(_pending);
+    _pending.clear();
+    for (final completer in pending.values) {
+      completer.complete(PurchaseResult(
+        success: false,
+        entitlements: _ds.get().toEntity(),
+        error: L10n.t('iap_purchase_error'),
+      ));
+    }
+    _restoreWaiter?.complete();
+    _restoreWaiter = null;
+  }
+
+  /// Espera a la respuesta de la tienda tras [restorePurchases].
+  Completer<void>? _restoreWaiter;
+
+  /// Cuánto se espera, como mucho, a que la tienda entregue lo restaurado.
+  static const Duration restoreTimeout = Duration(seconds: 4);
 
   // ── Estado local (sin dinero) ──────────────────────────────────────────────
 
@@ -87,7 +110,7 @@ class InAppPurchaseStoreRepository implements StoreRepository {
   Future<({Entitlements entitlements, bool success})> spendGems(
       int amount) async {
     var e = _ds.get().toEntity();
-    if (e.gems < amount) return (entitlements: e, success: false);
+    if (amount <= 0 || e.gems < amount) return (entitlements: e, success: false);
     e = e.copyWith(gems: e.gems - amount);
     await _ds.save(EntitlementsModel.fromEntity(e));
     return (entitlements: e, success: true);
@@ -174,18 +197,40 @@ class InAppPurchaseStoreRepository implements StoreRepository {
 
     // El diálogo nativo de compra (con control parental de la familia) aparece
     // aquí; el resultado llega por [purchaseStream] → [_onPurchases].
-    if (product.type == ProductType.consumable) {
-      await _iap.buyConsumable(purchaseParam: param);
-    } else {
-      await _iap.buyNonConsumable(purchaseParam: param);
+    bool started;
+    try {
+      started = product.type == ProductType.consumable
+          ? await _iap.buyConsumable(purchaseParam: param)
+          : await _iap.buyNonConsumable(purchaseParam: param);
+    } catch (_) {
+      started = false;
+    }
+    if (!started) {
+      // La tienda no llegó a abrir la compra: no habrá respuesta por el stream.
+      if (identical(_pending[product.id], completer)) {
+        _pending.remove(product.id);
+      }
+      if (!completer.isCompleted) {
+        completer.complete(PurchaseResult(
+          success: false,
+          entitlements: _ds.get().toEntity(),
+          error: L10n.t('iap_purchase_error'),
+        ));
+      }
     }
     return completer.future;
   }
 
   @override
   Future<Entitlements> restorePurchases() async {
+    final waiter = Completer<void>();
+    _restoreWaiter = waiter;
     await _iap.restorePurchases();
-    // Los productos restaurados llegan por el stream y se conceden ahí.
+    // Lo restaurado llega por el stream y se concede ahí: se espera a esa
+    // entrega (o a un tope, por si no hay nada que restaurar) para no informar
+    // al jugador antes de que el estado esté de verdad actualizado.
+    await waiter.future.timeout(restoreTimeout, onTimeout: () {});
+    if (identical(_restoreWaiter, waiter)) _restoreWaiter = null;
     return _ds.get().toEntity();
   }
 
@@ -196,7 +241,7 @@ class InAppPurchaseStoreRepository implements StoreRepository {
       switch (p.status) {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
-          final ent = await _grant(p.productID);
+          final ent = await _grant(p.productID, purchaseId: p.purchaseID);
           if (p.pendingCompletePurchase) await _iap.completePurchase(p);
           _pending.remove(p.productID)?.complete(
                 PurchaseResult(success: true, entitlements: ent),
@@ -234,13 +279,24 @@ class InAppPurchaseStoreRepository implements StoreRepository {
               );
       }
     }
+    // Una entrega tras pedir "Restaurar compras" (aunque venga vacía) es la
+    // respuesta de la tienda: ya se puede informar al jugador.
+    _restoreWaiter?.complete();
+    _restoreWaiter = null;
   }
 
   /// Concede el beneficio de [productId] y persiste el estado. Los packs
-  /// cosméticos solo se registran como poseídos; los accesorios los concede la
-  /// UI sobre el wallet (igual que en el stub).
-  Future<Entitlements> _grant(String productId) async {
+  /// cosméticos solo se registran como poseídos; sus accesorios los entrega
+  /// `ReconcileOwnedContent` sobre el wallet.
+  ///
+  /// Idempotente por transacción: si [purchaseId] ya se concedió (la tienda
+  /// re-entregó la misma compra), no se vuelve a sumar nada.
+  Future<Entitlements> _grant(String productId, {String? purchaseId}) async {
     var e = _ds.get().toEntity();
+    if (purchaseId != null && purchaseId.isNotEmpty) {
+      if (e.hasProcessed(purchaseId)) return e;
+      e = e.copyWith(processedPurchaseIds: e.withProcessed(purchaseId));
+    }
     final product = _catalogById(productId);
     if (product != null) {
       switch (product.kind) {

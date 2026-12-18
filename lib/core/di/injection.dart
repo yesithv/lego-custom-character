@@ -33,6 +33,7 @@ import '../../features/monetization/data/models/entitlements_model.dart';
 import '../../features/monetization/data/repositories/in_app_purchase_store_repository.dart';
 import '../../features/monetization/data/repositories/stub_store_repository.dart';
 import '../../features/monetization/domain/repositories/store_repository.dart';
+import '../../features/monetization/domain/usecases/reconcile_owned_content.dart';
 import '../../features/ranking/data/models/score_model.dart';
 import '../../features/ranking/data/repositories/score_local_repository.dart';
 import '../../features/ranking/domain/repositories/score_repository.dart';
@@ -167,6 +168,9 @@ Future<void> initDependencies() async {
     () => kIsWeb
         ? StubStoreRepository(sl())
         : InAppPurchaseStoreRepository(sl()),
+  );
+  sl.registerLazySingleton(
+    () => ReconcileOwnedContent(store: sl(), wallet: sl()),
   );
 
   // ── Analítica (first-party, local) ────────────────────────────────────────

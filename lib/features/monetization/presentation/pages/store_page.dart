@@ -14,6 +14,7 @@ import '../../domain/entities/entitlements.dart';
 import '../../domain/entities/store_product.dart';
 import '../../domain/entities/vip_perks.dart';
 import '../../domain/repositories/store_repository.dart';
+import '../../domain/usecases/reconcile_owned_content.dart';
 import '../widgets/parental_gate.dart';
 
 /// Tienda del juego.
@@ -96,7 +97,23 @@ class _StorePageState extends State<StorePage> {
         .track(AnalyticsEvents.purchaseAttempt, params: {'product': product.id});
 
     setState(() => _busy = true);
-    final result = await _store.buy(product);
+    try {
+      await _completePurchase(product);
+    } finally {
+      // Pase lo que pase (incluida una excepción de la tienda), los botones de
+      // compra vuelven a estar disponibles.
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _completePurchase(StoreProduct product) async {
+    PurchaseResult result;
+    try {
+      result = await _store.buy(product);
+    } catch (_) {
+      if (mounted) _snack(context.l10n.tr('purchase_failed'));
+      return;
+    }
     if (!mounted) return;
 
     if (result.pending) {
@@ -104,7 +121,6 @@ class _StorePageState extends State<StorePage> {
       // No es éxito ni fallo; el beneficio llegará al confirmarse.
       _analytics.track(AnalyticsEvents.purchaseAttempt,
           params: {'product': product.id, 'pending': 'true'});
-      setState(() => _busy = false);
       _snack(context.l10n.tr('iap_purchase_pending'));
       return;
     }
@@ -114,34 +130,44 @@ class _StorePageState extends State<StorePage> {
         'product': product.id,
         'kind': product.kind.name,
       });
-      // Los packs cosméticos desbloquean accesorios y (si trae) monedas en el
-      // wallet existente. Las gemas del pack ya las concedió el repositorio.
+      // Los packs cosméticos entregan sus accesorios (vía la reconciliación,
+      // idempotente) y, si trae, sus monedas en el wallet existente. Las gemas
+      // del pack ya las concedió el repositorio.
       if (product.kind == ProductKind.cosmeticBundle) {
-        for (final partId in product.grantsPartIds) {
-          context.read<WalletBloc>().add(UnlockPartEvent(partId: partId, cost: 0));
-        }
+        final wallet = context.read<WalletBloc>();
+        await sl<ReconcileOwnedContent>()();
         if (product.coinAmount > 0) {
-          context.read<WalletBloc>().add(EarnCoinsEvent(product.coinAmount));
+          wallet.add(EarnCoinsEvent(product.coinAmount));
         }
+        wallet.add(const LoadWallet());
+        if (!mounted) return;
       }
-      setState(() {
-        _ent = result.entitlements;
-        _busy = false;
-      });
+      setState(() => _ent = result.entitlements);
       _snack(context.l10n.trp('purchase_done', {
         'title': context.l10n.storeProductTitle(product.id, product.title),
       }));
     } else {
-      setState(() => _busy = false);
       _snack(result.error ?? context.l10n.tr('purchase_failed'));
     }
   }
 
   Future<void> _restore() async {
-    final e = await _store.restorePurchases();
-    if (!mounted) return;
-    setState(() => _ent = e);
-    _snack(context.l10n.tr('purchases_restored'));
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final wallet = context.read<WalletBloc>();
+      final e = await _store.restorePurchases();
+      // Un pack restaurado (p. ej. tras borrar datos) vuelve con sus accesorios.
+      final granted = await sl<ReconcileOwnedContent>()();
+      if (granted.isNotEmpty) wallet.add(const LoadWallet());
+      if (!mounted) return;
+      setState(() => _ent = e);
+      _snack(context.l10n.tr('purchases_restored'));
+    } catch (_) {
+      if (mounted) _snack(context.l10n.tr('purchase_failed'));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _claimVipDaily() async {

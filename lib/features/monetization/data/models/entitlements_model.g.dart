@@ -22,13 +22,14 @@ class EntitlementsModelAdapter extends TypeAdapter<EntitlementsModel> {
       // Si un registro antiguo no trae el total, se asume que se ha ganado al
       // menos el saldo actual (gemas que ya tiene) → gastado 0, no negativo.
       totalGemsEarned: fields[5] as int? ?? (fields[0] as int? ?? 0),
+      processedPurchaseIds: (fields[6] as List?)?.cast<String>().toList(),
     );
   }
 
   @override
   void write(BinaryWriter writer, EntitlementsModel obj) {
     writer
-      ..writeByte(6)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.gems)
       ..writeByte(1)
@@ -40,7 +41,9 @@ class EntitlementsModelAdapter extends TypeAdapter<EntitlementsModel> {
       ..writeByte(4)
       ..write(obj.lastVipClaimMs)
       ..writeByte(5)
-      ..write(obj.totalGemsEarned);
+      ..write(obj.totalGemsEarned)
+      ..writeByte(6)
+      ..write(obj.processedPurchaseIds);
   }
 
   @override
