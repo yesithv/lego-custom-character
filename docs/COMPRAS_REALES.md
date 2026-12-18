@@ -69,8 +69,9 @@ Sigue pendiente, antes de la primera release:
 
 - **Keystore de firma.** Hoy solo hay `android/key.properties.example`; falta
   crear el keystore real y rellenar `android/key.properties` (ignorado por git).
-  Si no está, la firma de release cae a claves de depuración y **Play rechaza la
-  subida**. Si el keystore se pierde, no se pueden publicar más actualizaciones:
+  Si no está, la build de release **se detiene** con instrucciones (ya no cae en
+  silencio a las claves de depuración, que Play rechaza). Si el keystore se
+  pierde, no se pueden publicar más actualizaciones:
   activa Play App Signing y guárdalo con su contraseña en dos sitios distintos.
 
 ### 2. Permiso de facturación en Android
@@ -118,9 +119,13 @@ Casos que hay que probar a mano, porque son los que fallan:
    concede cuando llega `purchased` (se persiste aunque ya no haya diálogo
    abierto) y se ve al recargar la Tienda.
 4. Restaurar compras en un dispositivo nuevo (el pack cosmético y el VIP deben
-   volver; las gemas consumidas no).
+   volver; las gemas consumidas no). El pack vuelve **con sus accesorios**:
+   `ReconcileOwnedContent` los entrega si faltan (también al arrancar).
 5. Cancelar la suscripción y comprobar qué pasa al vencer.
-6. Sin conexión: la tienda no responde y la app no debe quedarse colgada.
+6. Sin conexión: la tienda no responde y la app no debe quedarse colgada. Un
+   error del servicio de la tienda resuelve la compra en curso como fallida.
+7. Re-entrega de una compra ya concedida (p. ej. la app se cerró antes de
+   confirmarla): se concede **una sola vez** por `purchaseID`.
 
 ## Limitaciones que asumimos en la v1
 

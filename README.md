@@ -177,9 +177,14 @@ cp android/key.properties.example android/key.properties
 ```
 
 `android/key.properties` y cualquier `*.jks` están en `.gitignore`: **nunca se
-suben al repositorio**. Si el archivo no existe, la build de release se firma con
-las claves de depuración para poder probar en local — ese artefacto **no sirve
-para Play**.
+suben al repositorio**. Si el archivo no existe, la build de release **falla**
+con instrucciones (antes se firmaba en silencio con las claves de depuración, un
+artefacto que Play rechaza). Para probar un release en tu dispositivo sin
+keystore, pídelo explícitamente — ese APK **no sirve para Play**:
+
+```bash
+flutter build apk --release --android-project-arg=allowDebugSigning=true
+```
 
 ### Generar el artefacto
 
@@ -197,7 +202,8 @@ El **modo de prueba** (`core/test_mode/test_mode.dart`) desbloquea todo el
 contenido de pago gratis, así que en release queda **inerte por defecto**: el
 AAB que se sube a Play **no** permite activarlo (un usuario real no debe saltarse
 las compras). Sigue funcionando en debug/profile. Para probarlo en un **release
-firmado en tu dispositivo**, recompila pasando el flag:
+en tu dispositivo**, recompila pasando el flag (con tu keystore, o añadiendo
+`--android-project-arg=allowDebugSigning=true` si no lo tienes):
 
 ```bash
 flutter build apk --release --dart-define=BRIX_TESTMODE=true
