@@ -92,6 +92,45 @@ void main() {
     ],
   );
 
+  // El runner cobra las recompensas con este callback (una vez por carrera),
+  // también si su página ya se cerró y nadie escucha el estado.
+  test('onCompleted recibe las misiones que completó ESE evento', () async {
+    final bloc = MissionBloc(
+      repository: _FakeMissionRepo(advanced: [_m('a', progress: 100)]),
+    )..emit(MissionState(
+        status: MissionStatus.ready,
+        missions: [_m('a', progress: 40)],
+      ));
+    final received = <List<String>>[];
+    bloc.add(AdvanceMissionsEvent(
+      _runData,
+      onCompleted: (done) => received.add(done.map((m) => m.id).toList()),
+    ));
+    await Future<void>.delayed(Duration.zero);
+    await bloc.close();
+
+    expect(received, [
+      ['a']
+    ]);
+  });
+
+  test('onCompleted se llama (vacío) aunque el estado no cambie', () async {
+    // Mismo estado antes y después: el BLoC no emite nada, pero quien espera
+    // la respuesta de esta carrera no debe quedarse colgado.
+    final bloc = MissionBloc(
+      repository: _FakeMissionRepo(advanced: [_m('a', progress: 40)]),
+    )..emit(MissionState(
+        status: MissionStatus.ready,
+        missions: [_m('a', progress: 40)],
+      ));
+    final received = <List<Object>>[];
+    bloc.add(AdvanceMissionsEvent(_runData, onCompleted: received.add));
+    await Future<void>.delayed(Duration.zero);
+    await bloc.close();
+
+    expect(received, [isEmpty]);
+  });
+
   blocTest<MissionBloc, MissionState>(
     'RefreshMissions reemplaza misiones y limpia justCompleted',
     build: () => MissionBloc(

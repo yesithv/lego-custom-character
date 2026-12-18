@@ -34,6 +34,7 @@ class MissionBloc extends Bloc<MissionEvent, MissionState> {
       missions: after,
       justCompleted: newly,
     ));
+    event.onCompleted?.call(newly);
   }
 
   Future<void> _onRefresh(

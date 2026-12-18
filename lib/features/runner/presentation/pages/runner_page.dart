@@ -156,11 +156,12 @@ class _RunnerPageState extends State<RunnerPage> {
 
   /// Paga las recompensas de las misiones recién completadas: monedas (que hasta
   /// ahora se mostraban pero NUNCA se acreditaban) y un pequeño faucet de gemas.
+  /// Usa el BLoC resuelto en initState: puede llegar con la página ya cerrada.
   void _rewardCompletedMissions(List<Mission> completed) {
     if (completed.isEmpty) return;
     final coins = completed.fold<int>(0, (sum, m) => sum + m.rewardCoins);
     if (coins > 0) {
-      context.read<WalletBloc>().add(EarnCoinsEvent(coins));
+      _walletBloc.add(EarnCoinsEvent(coins));
     }
     final gems = completed.length * kGemsPerCompletedMission;
     if (gems > 0) {
@@ -168,6 +169,10 @@ class _RunnerPageState extends State<RunnerPage> {
       sl<StoreRepository>().grantGems(gems);
     }
   }
+
+  /// `true` desde que empieza [dispose]: `mounted` sigue siendo `true` durante
+  /// `dispose`, así que no sirve para saber si aún se puede llamar a setState.
+  bool _disposing = false;
 
   void _onRunComplete(int coins) {
     // La carrera terminó (derrota o victoria): corta la música de fondo de
@@ -180,13 +185,19 @@ class _RunnerPageState extends State<RunnerPage> {
     // `dispose` (salir justo tras terminar), cuando ya no hay `context` válido.
     final unbanked = coins - _coinsBankedThisRun;
     _walletBloc.add(RecordRunEvent(unbanked));
-    _missionBloc.add(AdvanceMissionsEvent(MissionRunData(
-      coins: _game.coins,
-      meters: _game.meters,
-      evadedObstacles: _game.maxObstacleStreak,
-      seconds: _game.elapsedSeconds.floor(),
-      jumps: _game.jumpCount,
-    )));
+    // Las recompensas de las misiones que complete ESTA carrera se cobran en
+    // el callback del evento (una vez por carrera), no escuchando el estado:
+    // así se cobran aunque la página se cierre antes de que el BLoC responda.
+    _missionBloc.add(AdvanceMissionsEvent(
+      MissionRunData(
+        coins: _game.coins,
+        meters: _game.meters,
+        evadedObstacles: _game.maxObstacleStreak,
+        seconds: _game.elapsedSeconds.floor(),
+        jumps: _game.jumpCount,
+      ),
+      onCompleted: _rewardCompletedMissions,
+    ));
     _rankingBloc.add(SubmitScoreEvent(Score(
       id: const Uuid().v4(),
       characterName: widget.character.name,
@@ -207,7 +218,7 @@ class _RunnerPageState extends State<RunnerPage> {
         'coins': _game.coins,
       },
     );
-    if (!mounted) return;
+    if (_disposing || !mounted) return;
     setState(() {
       _showChest = !isVictory;
       _isPaused = false;
@@ -306,6 +317,7 @@ class _RunnerPageState extends State<RunnerPage> {
 
   @override
   void dispose() {
+    _disposing = true;
     landscapeBlocked.removeListener(_onLandscapeBlockedChanged);
     // Salir del Game Over/victoria antes de que venza su espera: la carrera
     // se contabiliza igualmente (una sola vez).
@@ -398,16 +410,8 @@ class _RunnerPageState extends State<RunnerPage> {
     return Scaffold(
       body: Stack(
         children: [
-          // Paga las misiones recién completadas (monedas + gemas) una sola vez
-          // por carrera: se dispara cuando `justCompleted` pasa a no vacío.
-          BlocListener<MissionBloc, MissionState>(
-            listenWhen: (p, c) =>
-                c.justCompleted.isNotEmpty &&
-                p.justCompleted != c.justCompleted,
-            listener: (context, missionState) =>
-                _rewardCompletedMissions(missionState.justCompleted),
-            child: const SizedBox.shrink(),
-          ),
+          // Las recompensas de misiones se cobran en el callback de
+          // `AdvanceMissionsEvent` (ver `_onRunComplete`), no aquí.
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onPanStart: _handlePanStart,

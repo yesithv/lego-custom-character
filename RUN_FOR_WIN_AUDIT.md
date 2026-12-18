@@ -1107,7 +1107,7 @@ ctrl.addError(Exception('billing service disconnected'));   // buy() future neve
 
 | Finding | Status | Change (commit) | Regression tests |
 |---|---|---|---|
-| F-001 Restart/exit inside the game-over/victory delay | **Fixed** | Run-generation guard; restart, exit and dispose flush the finished run once, with its own data (`ccac476`) | `continue_flow_test.dart` (3 tests) |
+| F-001 Restart/exit inside the game-over/victory delay | **Fixed** | Run-generation guard; restart, exit and dispose flush the finished run once, with its own data (`ccac476`). Follow-up from independent code review: no `setState` during `dispose`, and mission rewards are paid through an `AdvanceMissionsEvent.onCompleted` callback (once per run) so they are credited even if the page closes first | `continue_flow_test.dart` (3 tests), `mission_bloc_test.dart` (2 tests) |
 | F-002 `jumpCount` inflated / input while awaiting continue | **Fixed** | `jump()` returns whether it started; input ignored while dead or awaiting continue (`ccac476`) | `player_position_test.dart`, `continue_flow_test.dart` |
 | F-003 Streak logic | **Fixed** | Calendar-day comparison in local time (DST-safe), injectable clock (`ccac476`) | `wallet_repository_test.dart` (6 cases) |
 | F-004 Negative wallet amounts | **Fixed** | `earn/spend` reject ≤ 0, `unlockPart` rejects cost < 0; `spendGems` rejects ≤ 0 (`ccac476`, `18f4ff9`) | `wallet_repository_test.dart` |
