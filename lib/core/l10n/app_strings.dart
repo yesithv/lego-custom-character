@@ -1036,12 +1036,12 @@ const Map<String, Map<String, String>> kStrings = {
     'de': 'Elternschutz', 'ru': 'Родительский контроль', 'fr': 'Contrôle parental',
   },
   'parental_prompt': {
-    'es': 'Para continuar, pide a un adulto que resuelva:',
-    'en': 'To continue, ask an adult to solve:',
-    'pt': 'Para continuar, peça a um adulto para resolver:',
-    'de': 'Zum Fortfahren bitte einen Erwachsenen, dies zu lösen:',
-    'ru': 'Чтобы продолжить, попроси взрослого решить:',
-    'fr': 'Pour continuer, demande à un adulte de résoudre :',
+    'es': 'Para continuar, pide a un adulto que escriba este número:',
+    'en': 'To continue, ask an adult to enter this number:',
+    'pt': 'Para continuar, peça a um adulto para digitar este número:',
+    'de': 'Zum Fortfahren bitte einen Erwachsenen, diese Zahl einzugeben:',
+    'ru': 'Чтобы продолжить, попроси взрослого ввести это число:',
+    'fr': 'Pour continuer, demande à un adulte de saisir ce nombre :',
   },
   'parental_wrong': {
     'es': 'Respuesta incorrecta, inténtalo de nuevo.',
@@ -1050,6 +1050,64 @@ const Map<String, Map<String, String>> kStrings = {
     'de': 'Falsche Antwort, versuch es nochmal.',
     'ru': 'Неверный ответ, попробуй снова.',
     'fr': 'Mauvaise réponse, réessaie.',
+  },
+  'parental_attempts_left': {
+    'es': 'Intentos restantes: {n}.', 'en': 'Attempts left: {n}.',
+    'pt': 'Tentativas restantes: {n}.', 'de': 'Verbleibende Versuche: {n}.',
+    'ru': 'Осталось попыток: {n}.', 'fr': 'Essais restants : {n}.',
+  },
+  'parental_locked': {
+    'es': 'Demasiados intentos. Vuelve a intentarlo en {s} s.',
+    'en': 'Too many attempts. Try again in {s} s.',
+    'pt': 'Muitas tentativas. Tente novamente em {s} s.',
+    'de': 'Zu viele Versuche. Versuch es in {s} s erneut.',
+    'ru': 'Слишком много попыток. Попробуй снова через {s} с.',
+    'fr': 'Trop d’essais. Réessaie dans {s} s.',
+  },
+  'parental_delete': {
+    'es': 'Borrar', 'en': 'Delete', 'pt': 'Apagar',
+    'de': 'Löschen', 'ru': 'Стереть', 'fr': 'Effacer',
+  },
+  // Cifras dictadas en palabras por la compuerta parental (0–9).
+  'digit_word_0': {
+    'es': 'cero', 'en': 'zero', 'pt': 'zero',
+    'de': 'null', 'ru': 'ноль', 'fr': 'zéro',
+  },
+  'digit_word_1': {
+    'es': 'uno', 'en': 'one', 'pt': 'um',
+    'de': 'eins', 'ru': 'один', 'fr': 'un',
+  },
+  'digit_word_2': {
+    'es': 'dos', 'en': 'two', 'pt': 'dois',
+    'de': 'zwei', 'ru': 'два', 'fr': 'deux',
+  },
+  'digit_word_3': {
+    'es': 'tres', 'en': 'three', 'pt': 'três',
+    'de': 'drei', 'ru': 'три', 'fr': 'trois',
+  },
+  'digit_word_4': {
+    'es': 'cuatro', 'en': 'four', 'pt': 'quatro',
+    'de': 'vier', 'ru': 'четыре', 'fr': 'quatre',
+  },
+  'digit_word_5': {
+    'es': 'cinco', 'en': 'five', 'pt': 'cinco',
+    'de': 'fünf', 'ru': 'пять', 'fr': 'cinq',
+  },
+  'digit_word_6': {
+    'es': 'seis', 'en': 'six', 'pt': 'seis',
+    'de': 'sechs', 'ru': 'шесть', 'fr': 'six',
+  },
+  'digit_word_7': {
+    'es': 'siete', 'en': 'seven', 'pt': 'sete',
+    'de': 'sieben', 'ru': 'семь', 'fr': 'sept',
+  },
+  'digit_word_8': {
+    'es': 'ocho', 'en': 'eight', 'pt': 'oito',
+    'de': 'acht', 'ru': 'восемь', 'fr': 'huit',
+  },
+  'digit_word_9': {
+    'es': 'nueve', 'en': 'nine', 'pt': 'nove',
+    'de': 'neun', 'ru': 'девять', 'fr': 'neuf',
   },
 
   // ── Analítica (panel de depuración) ───────────────────────────────────────
