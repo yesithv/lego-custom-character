@@ -18,6 +18,15 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# Versión de Flutter FIJA: la misma con la que el proyecto está verificado en
+# local (README). Con `channel: stable` sin versión, el CI instalaba la última
+# estable y un cambio del SDK rompía el análisis sin tocar el código (p. ej. la
+# 3.47 marca como obsoleto `package:flutter/material.dart` en favor de
+# `material_ui`). Subir de versión es una decisión explícita: cambiar aquí,
+# migrar lo que haga falta y verificar `flutter analyze` + `flutter test`.
+env:
+  FLUTTER_VERSION: '3.44.8'
+
 jobs:
   # ── 0. Test (analyze + pruebas unitarias) ─────────────────────────────────
   # Corre en push y en pull_request para que "verde" signifique de verdad que
@@ -28,10 +37,11 @@ jobs:
       - name: Checkout código
         uses: actions/checkout@v4
 
-      - name: Instalar Flutter (stable)
+      - name: Instalar Flutter (versión fija)
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Instalar dependencias
@@ -50,10 +60,11 @@ jobs:
       - name: Checkout código
         uses: actions/checkout@v4
 
-      - name: Instalar Flutter (stable)
+      - name: Instalar Flutter (versión fija)
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
       - name: Versión de Flutter

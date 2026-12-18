@@ -256,10 +256,16 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
   (error PKIX de Java) y faltan en caché AGP 9.0.1 / Kotlin 2.3.20.
 - **Pendiente de la auditoría (no hecho aún):** F-007 (rango de SDK en
   `pubspec.yaml`: subirlo cambia la versión de lenguaje y el estilo de
-  `dart format`, hacerlo junto con el formateo), F-034 (CI: `dart format`,
-  build de Android, Flutter fijado), F-014/F-040 (música en segundo plano y
-  ajustes de sonido persistentes), F-017 (canje de gemas no atómico, riesgo
-  bajo), F-024 (`ios/`), F-026–F-028 (legal, IP y fichas: no es código).
+  `dart format`, hacerlo junto con el formateo), F-034 (CI: ya **fija Flutter
+  3.44.8** en `deploy-web.yml`; faltan `dart format` y build de Android),
+  F-014/F-040 (música en segundo plano y ajustes de sonido persistentes), F-017
+  (canje de gemas no atómico, riesgo bajo), F-024 (`ios/`), F-026–F-028 (legal,
+  IP y fichas: no es código).
+- **Subir de Flutter ≥ 3.47** exige migrar los imports de
+  `package:flutter/material.dart` a `material_ui` (y `Global*Localizations` a
+  `material_ui`/`cupertino_ui`): esa versión los marca como obsoletos y
+  `flutter analyze` falla con ~59 avisos. Hacerlo en una rama propia y luego
+  cambiar `FLUTTER_VERSION` en el workflow.
 
 ### Post-MVP (no bloquea)
 - **Pase de temporada** (cosméticos estacionales).
