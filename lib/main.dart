@@ -3,6 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/di/injection.dart';
+import 'core/di/storage_bootstrap.dart';
+import 'core/error/error_reporting.dart';
+import 'core/error/startup_error_app.dart';
 import 'core/l10n/app_localizations.dart';
 import 'core/orientation/portrait_lock.dart';
 import 'core/services/audio_service.dart';
@@ -18,24 +21,50 @@ import 'features/ranking/presentation/bloc/ranking_bloc.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Las dos tareas de arranque son independientes, así que corren a la vez en
-  // vez de una detrás de otra: fijar la orientación es una llamada al canal de
-  // plataforma y preparar las dependencias es leer disco. Ambas terminan antes
-  // de `runApp`, que es lo único que importa del orden.
-  //
-  // El juego se juega en vertical: si el teléfono está en horizontal al abrir,
-  // la pantalla se fuerza a vertical antes de mostrar el primer frame.
-  await Future.wait([
-    lockPortraitOrientation(),
-    initDependencies(),
-  ]);
+  installErrorHandlers();
+  await _boot();
+}
+
+/// Arranca la app. Si los datos locales no se pueden leer, muestra
+/// [StartupErrorApp] (reintentar / restablecer) en vez de una pantalla negra.
+/// Se vuelve a llamar desde esa pantalla.
+Future<void> _boot() async {
+  try {
+    // Las dos tareas de arranque son independientes, así que corren a la vez
+    // en vez de una detrás de otra: fijar la orientación es una llamada al
+    // canal de plataforma y preparar las dependencias es leer disco. Ambas
+    // terminan antes de `runApp`, que es lo único que importa del orden.
+    //
+    // El juego se juega en vertical: si el teléfono está en horizontal al
+    // abrir, la pantalla se fuerza a vertical antes del primer frame. Si el
+    // canal de plataforma fallara, se sigue igual (no es motivo para no jugar).
+    await Future.wait([
+      lockPortraitOrientation().catchError((Object error, StackTrace stack) =>
+          reportError(error, stack, context: 'orientation')),
+      initDependencies(),
+    ]);
+  } on StorageStartupException catch (e, stack) {
+    reportError(e, stack, context: 'startup');
+    runApp(StartupErrorApp(
+      onRetry: _boot,
+      onReset: () async {
+        await deleteBoxes(e.boxes);
+        await _boot();
+      },
+    ));
+    return;
+  } catch (error, stack) {
+    reportError(error, stack, context: 'startup');
+    runApp(StartupErrorApp(onRetry: _boot));
+    return;
+  }
   // Repara packs comprados que quedaron sin sus accesorios (app cerrada a mitad
   // de la entrega, compras restauradas tras borrar datos) antes de que el
   // wallet se cargue en la UI. Es idempotente y no bloquea el arranque si falla.
   try {
     await sl<ReconcileOwnedContent>()();
   } catch (error, stack) {
-    debugPrint('reconcile-owned-content: $error\n$stack');
+    reportError(error, stack, context: 'reconcile-owned-content');
   }
   // Registra el arranque (sesión + primer uso + día activo).
   sl<AnalyticsService>().startSession();
@@ -67,7 +96,7 @@ class BrixRunApp extends StatelessWidget {
         builder: (context, child) =>
             PortraitGate(child: child ?? const SizedBox.shrink()),
         // Internacionalización: detecta el idioma del dispositivo y carga uno
-        // de los soportados; si no hay coincidencia, cae a español.
+        // de los soportados; si no hay coincidencia, cae a inglés.
         localizationsDelegates: const [
           AppLocalizations.delegate,
           GlobalMaterialLocalizations.delegate,

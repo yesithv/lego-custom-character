@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:get_it/get_it.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 
+import '../error/error_reporting.dart';
+import 'storage_bootstrap.dart';
+
 import '../../features/character_editor/data/datasources/character_local_datasource.dart';
 import '../../features/character_editor/data/models/character_model.dart';
 import '../../features/character_editor/data/repositories/character_repository_impl.dart';
@@ -41,16 +44,35 @@ import '../../features/ranking/presentation/bloc/ranking_bloc.dart';
 
 final sl = GetIt.instance;
 
+/// Cajas que se pueden borrar sin preguntar si están dañadas (solo analítica
+/// local; nada del progreso ni de las compras del jugador).
+const Set<String> disposableBoxes = {'analytics_events', 'analytics_meta'};
+
+/// Borra del disco las cajas [names] (opción "Restablecer datos" de la
+/// pantalla de error de arranque, siempre tras confirmación del jugador).
+Future<void> deleteBoxes(List<String> names) async {
+  for (final name in names) {
+    await Hive.deleteBoxFromDisk(name);
+  }
+}
+
+void _registerAdapter<T>(TypeAdapter<T> adapter) {
+  // Idempotente: el arranque puede repetirse ("Reintentar") en el mismo proceso.
+  if (!Hive.isAdapterRegistered(adapter.typeId)) Hive.registerAdapter(adapter);
+}
+
+/// Prepara Hive y registra las dependencias. Lanza [StorageStartupException]
+/// si alguna caja con datos del jugador no se puede abrir.
 Future<void> initDependencies() async {
   await Hive.initFlutter();
 
   // Register adapters
-  Hive.registerAdapter(CharacterModelAdapter());
-  Hive.registerAdapter(CharacterAppearanceModelAdapter());
-  Hive.registerAdapter(WalletModelAdapter());
-  Hive.registerAdapter(ScoreModelAdapter());
-  Hive.registerAdapter(EntitlementsModelAdapter());
-  Hive.registerAdapter(AnalyticsEventModelAdapter());
+  _registerAdapter(CharacterModelAdapter());
+  _registerAdapter(CharacterAppearanceModelAdapter());
+  _registerAdapter(WalletModelAdapter());
+  _registerAdapter(ScoreModelAdapter());
+  _registerAdapter(EntitlementsModelAdapter());
+  _registerAdapter(AnalyticsEventModelAdapter());
 
   // Las cajas se abren EN PARALELO, no una detrás de otra.
   //
@@ -66,15 +88,29 @@ Future<void> initDependencies() async {
   // registro perezoso supiera esperar, y el ahorro no lo justifica: son
   // archivos pequeños y acotados (ver la poda de `scores` y de
   // `analytics_events`).
-  await Future.wait([
-    Hive.openBox<CharacterModel>('characters'),
-    Hive.openBox<WalletModel>('wallet'),
-    Hive.openBox<String>('missions'),
-    Hive.openBox<ScoreModel>('scores'),
-    Hive.openBox<EntitlementsModel>('entitlements'),
-    Hive.openBox<AnalyticsEventModel>('analytics_events'),
-    Hive.openBox<dynamic>('analytics_meta'),
-  ]);
+  //
+  // `openStorage` (storage_bootstrap.dart) añade la recuperación: la analítica
+  // dañada se recrea sola y las cajas del jugador que fallen se informan juntas.
+  await openStorage(
+    openers: {
+      'characters': () => Hive.openBox<CharacterModel>('characters'),
+      'wallet': () => Hive.openBox<WalletModel>('wallet'),
+      'missions': () => Hive.openBox<String>('missions'),
+      'scores': () => Hive.openBox<ScoreModel>('scores'),
+      'entitlements': () => Hive.openBox<EntitlementsModel>('entitlements'),
+      'analytics_events': () =>
+          Hive.openBox<AnalyticsEventModel>('analytics_events'),
+      'analytics_meta': () => Hive.openBox<dynamic>('analytics_meta'),
+    },
+    disposable: disposableBoxes,
+    deleteBox: Hive.deleteBoxFromDisk,
+    onError: (error, stack, box) =>
+        reportError(error, stack, context: 'hive:$box'),
+  );
+
+  // El arranque puede repetirse tras un error ("Reintentar"): se parte de un
+  // contenedor limpio para no registrar dos veces.
+  await sl.reset();
 
   // ── Character ─────────────────────────────────────────────────────────────
   sl.registerLazySingleton<CharacterLocalDatasource>(

@@ -89,6 +89,60 @@ const Map<String, Map<String, String>> kStrings = {
     'es': 'Cancelar', 'en': 'Cancel', 'pt': 'Cancelar',
     'de': 'Abbrechen', 'ru': 'Отмена', 'fr': 'Annuler',
   },
+  // ── Error al arrancar (datos locales ilegibles) ───────────────────────────
+  'startup_error_title': {
+    'es': 'No se pudieron cargar tus datos',
+    'en': "Your game data couldn't be loaded",
+    'pt': 'Não foi possível carregar seus dados',
+    'de': 'Deine Spieldaten konnten nicht geladen werden',
+    'ru': 'Не удалось загрузить данные игры',
+    'fr': 'Impossible de charger tes données de jeu',
+  },
+  'startup_error_body': {
+    'es': 'Parte del progreso guardado en este dispositivo no se pudo leer. '
+        'Puedes reintentar o restablecer solo los datos dañados.',
+    'en': 'Some progress saved on this device could not be read. '
+        'You can retry or reset only the damaged data.',
+    'pt': 'Parte do progresso salvo neste dispositivo não pôde ser lida. '
+        'Você pode tentar de novo ou redefinir só os dados danificados.',
+    'de': 'Ein Teil des gespeicherten Fortschritts konnte nicht gelesen '
+        'werden. Du kannst es erneut versuchen oder nur die beschädigten '
+        'Daten zurücksetzen.',
+    'ru': 'Часть сохранённого прогресса на этом устройстве не читается. '
+        'Можно повторить попытку или сбросить только повреждённые данные.',
+    'fr': 'Une partie de la progression enregistrée sur cet appareil est '
+        'illisible. Tu peux réessayer ou réinitialiser seulement les données '
+        'abîmées.',
+  },
+  'startup_retry': {
+    'es': 'Reintentar', 'en': 'Retry', 'pt': 'Tentar de novo',
+    'de': 'Erneut versuchen', 'ru': 'Повторить', 'fr': 'Réessayer',
+  },
+  'startup_reset': {
+    'es': 'Restablecer datos dañados', 'en': 'Reset damaged data',
+    'pt': 'Redefinir dados danificados', 'de': 'Beschädigte Daten zurücksetzen',
+    'ru': 'Сбросить повреждённые данные', 'fr': 'Réinitialiser les données abîmées',
+  },
+  'startup_reset_confirm': {
+    'es': 'Se borrará el progreso que no se pudo leer. Las compras de la '
+        'tienda (packs y Club VIP) se recuperan con «Restaurar» en la Tienda; '
+        'las gemas ya obtenidas no. ¿Continuar?',
+    'en': 'The progress that could not be read will be erased. Store '
+        'purchases (packs and VIP Club) can be recovered with "Restore" in '
+        'the Store; gems already obtained cannot. Continue?',
+    'pt': 'O progresso que não pôde ser lido será apagado. As compras da loja '
+        '(pacotes e Clube VIP) voltam com «Restaurar» na Loja; as gemas já '
+        'obtidas, não. Continuar?',
+    'de': 'Der nicht lesbare Fortschritt wird gelöscht. Käufe (Pakete und '
+        'VIP-Club) holst du im Shop mit „Wiederherstellen" zurück, bereits '
+        'erhaltene Edelsteine nicht. Fortfahren?',
+    'ru': 'Нечитаемый прогресс будет удалён. Покупки (наборы и VIP-клуб) можно '
+        'вернуть кнопкой «Восстановить» в магазине, а уже полученные гемы — '
+        'нет. Продолжить?',
+    'fr': 'La progression illisible sera effacée. Les achats (packs et Club '
+        'VIP) se récupèrent avec « Restaurer » dans la boutique ; les gemmes '
+        'déjà obtenues, non. Continuer ?',
+  },
   'ok_understood': {
     'es': 'Entendido', 'en': 'Got it', 'pt': 'Entendi',
     'de': 'Verstanden', 'ru': 'Понятно', 'fr': 'Compris',
