@@ -343,8 +343,15 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
     _tutorialActive = showTutorial;
   }
 
+  /// Paso máximo de simulación por frame (≈15 fps). Un tirón largo (GC, volver
+  /// de segundo plano) se juega a cámara lenta en vez de teletransportar los
+  /// objetos: a velocidad máxima una moneda cruza su ventana de recogida en
+  /// ~110 ms, y con un paso mayor podría saltársela.
+  static const double maxFrameDt = 1 / 15;
+
   @override
   void update(double dt) {
+    dt = min(dt, maxFrameDt);
     super.update(dt);
     if (_shakeTimer > 0) _shakeTimer -= dt;
     if (!isAlive) return;
@@ -443,6 +450,8 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
 
   @override
   void dispose() {
+    // Anula cualquier cierre de carrera diferido que siga en vuelo.
+    _runGeneration++;
     hudData.dispose();
     super.dispose();
   }
@@ -487,17 +496,16 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
 
   // ── Input ──────────────────────────────────────────────────────────────────
 
-  void onSwipeUp() {
-    _player.jump();
-    if (isAlive) {
-      jumpCount++;
-      AudioService.instance.playJump();
-    }
-  }
+  /// Los controles solo actúan con la carrera viva y fuera de la oferta de
+  /// continuar (con el corredor caído no hay salto, carril ni agachado).
+  bool get _acceptsInput => isAlive && !awaitingContinue;
+
+  void onSwipeUp() => _tryJump();
 
   void onSwipeDown() {
+    if (!_acceptsInput) return;
     final started = _player.slide();
-    if (started && isAlive) {
+    if (started) {
       AudioService.instance.playSlide();
       // Nube de polvo a los pies del corredor.
       add(SlideDustEffect(center: Vector2(playerX, playerBaseY - 6)));
@@ -506,14 +514,18 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   /// Mueve al corredor un carril a la izquierda. Devuelve `true` solo si el
   /// carril cambia de verdad (en el borde de la pista no hay a dónde ir); la
   /// página lo usa para dar retorno háptico únicamente cuando hay movimiento.
-  bool onSwipeLeft() => _player.changeLane(-1);
+  bool onSwipeLeft() => _acceptsInput && _player.changeLane(-1);
 
   /// Mueve al corredor un carril a la derecha. Ver [onSwipeLeft].
-  bool onSwipeRight() => _player.changeLane(1);
+  bool onSwipeRight() => _acceptsInput && _player.changeLane(1);
 
-  void onTap() {
-    _player.jump();
-    if (isAlive) {
+  void onTap() => _tryJump();
+
+  /// Salta y cuenta el salto solo si arranca de verdad: los toques repetidos en
+  /// el aire no inflan [jumpCount] (que alimenta las misiones de saltos).
+  void _tryJump() {
+    if (!_acceptsInput) return;
+    if (_player.jump()) {
       jumpCount++;
       AudioService.instance.playJump();
     }
@@ -699,13 +711,45 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
     overlays.remove(_overlayContinue);
     overlays.remove(_overlayHud);
     overlays.add(_overlayGameOver);
-    Future.delayed(const Duration(milliseconds: 500), () {
-      pauseEngine();
-      onRunComplete?.call(coins);
+    _scheduleRunCompletion(const Duration(milliseconds: 500));
+  }
+
+  /// Generación de la carrera en curso. Cambia en cada [restart] para que un
+  /// cierre diferido de la carrera anterior no pause ni contabilice la nueva.
+  int _runGeneration = 0;
+
+  /// `true` desde que la carrera terminó (derrota o victoria) hasta que se
+  /// notifica [onRunComplete]. Garantiza que cada carrera se cuente una vez.
+  bool _runCompletionPending = false;
+
+  /// Programa el cierre de la carrera (pausa + [onRunComplete]) tras [delay],
+  /// el tiempo que se deja ver la animación de fin de partida.
+  void _scheduleRunCompletion(Duration delay) {
+    _runCompletionPending = true;
+    final generation = _runGeneration;
+    Future.delayed(delay, () {
+      if (generation != _runGeneration) return;
+      if (flushPendingRunCompletion()) pauseEngine();
     });
   }
 
+  /// Notifica ya la carrera terminada si su cierre sigue pendiente (p. ej. el
+  /// jugador pulsó "Jugar de nuevo" antes de que venciera la espera). Se usa
+  /// con el estado de ESA carrera, antes de que [restart] lo reinicie.
+  /// Devuelve `true` si había un cierre pendiente.
+  bool flushPendingRunCompletion() {
+    if (!_runCompletionPending) return false;
+    _runCompletionPending = false;
+    onRunComplete?.call(coins);
+    return true;
+  }
+
   void restart() {
+    // Si la carrera anterior aún no se contabilizó, se contabiliza ahora con
+    // sus propios datos; su cierre diferido queda anulado por la generación.
+    flushPendingRunCompletion();
+    _runGeneration++;
+
     score = 0;
     coins = 0;
     _coinFraction = 0;

@@ -89,13 +89,16 @@ El BLoC recibe los usecases por constructor (no accede a repositorios directamen
 | Archivo | Rol |
 |---------|-----|
 | `di/injection.dart` | Registra dependencias en `get_it` y abre las cajas Hive. |
-| `router/app_router.dart` | Configuración de `go_router` (rutas y redirecciones). |
+| `di/storage_bootstrap.dart` | `openStorage`: abre las cajas con recuperación (ver [Arranque y errores](#arranque-y-errores)). |
+| `router/app_router.dart` | Configuración de `go_router` (rutas y redirecciones, reglas en `AppRouter.redirectFor`). |
 | `theme/app_theme.dart` | Temas claro/oscuro. Colores marca: amarillo Brix `#FFD700`, azul Brix `#0055A5`. Fuente `Nunito`. |
 | `services/audio_service.dart` | Singleton de audio con un `AudioPlayer` por efecto. |
 | `l10n/` | Internacionalización a mano: `AppLocalizations`/`L10n`, tablas de traducción (`app_strings.dart`, `app_strings_extra.dart`). Ver [Internacionalización (i18n)](#internacionalización-i18n). |
 | `orientation/portrait_lock.dart` | Bloqueo de orientación vertical (nativo con `SystemChrome`; en web, `PortraitGate`). |
 | `test_mode/test_mode.dart` | Interruptor global del modo de prueba (inerte en release salvo `--dart-define=BRIX_TESTMODE=true`). |
 | `error/failures.dart` | Tipos de fallo para el manejo de errores. |
+| `error/error_reporting.dart` | Manejadores globales de errores (`FlutterError.onError`, `PlatformDispatcher.onError`); solo log local. |
+| `error/startup_error_app.dart` | Pantalla de Reintentar / Restablecer si los datos locales no se leen al arrancar. |
 
 ---
 
@@ -106,9 +109,18 @@ Se usa **`get_it`** como *service locator*, expuesto como `sl` (`final sl = GetI
 Orden dentro de `initDependencies()`:
 
 1. `await Hive.initFlutter()`.
-2. Registrar los `TypeAdapter` (`CharacterModelAdapter`, `CharacterAppearanceModelAdapter`, `WalletModelAdapter`, `ScoreModelAdapter`, `EntitlementsModelAdapter`, `AnalyticsEventModelAdapter`).
-3. Abrir las cajas (`characters`, `wallet`, `missions`, `scores`, `entitlements`, `analytics_events`, `analytics_meta`).
-4. Registrar, por feature: datasource → repository → usecases → BLoC.
+2. Registrar los `TypeAdapter` (`CharacterModelAdapter`, `CharacterAppearanceModelAdapter`, `WalletModelAdapter`, `ScoreModelAdapter`, `EntitlementsModelAdapter`, `AnalyticsEventModelAdapter`). El registro es idempotente: el arranque puede repetirse desde la pantalla de error.
+3. Abrir las cajas (`characters`, `wallet`, `missions`, `scores`, `entitlements`, `analytics_events`, `analytics_meta`) en paralelo con `openStorage`.
+4. Registrar, por feature: datasource → repository → usecases → BLoC (sobre un `sl` limpio).
+
+### Arranque y errores
+
+`main()` instala los manejadores globales (`installErrorHandlers`) y llama a `_boot()`:
+
+- Si una caja **de analítica** no se puede abrir, `openStorage` la borra y la recrea vacía sin preguntar.
+- Si falla una caja **del jugador** (personajes, wallet, misiones, ranking, entitlements), nunca se borra sola: `initDependencies()` lanza `StorageStartupException` con sus nombres y la app muestra `StartupErrorApp` (Reintentar / Restablecer datos dañados, con confirmación).
+- Tras abrir las cajas, `ReconcileOwnedContent` repara packs comprados que se quedaron sin sus accesorios.
+- Un fallo al fijar la orientación se registra pero no impide arrancar.
 
 Convenciones de registro:
 
@@ -136,7 +148,7 @@ Cajas abiertas y su contenido:
 | `wallet` | `WalletModel` | Monedas, piezas desbloqueadas, streak, fechas de ruleta/juego. |
 | `missions` | `String` | JSON serializado de las 3 misiones activas (clave `active`). |
 | `scores` | `ScoreModel` | Puntuaciones del ranking. |
-| `entitlements` | `EntitlementsModel` | Gemas, `totalGemsEarned`, suscripción VIP, cosméticos poseídos, `adsRemoved` (vestigial). |
+| `entitlements` | `EntitlementsModel` | Gemas, `totalGemsEarned`, suscripción VIP, cosméticos poseídos, transacciones ya concedidas (`processedPurchaseIds`, campo 6), `adsRemoved` (vestigial). |
 | `analytics_events` | `AnalyticsEventModel` | Eventos de analítica first-party (local). |
 | `analytics_meta` | `dynamic` | Metadatos de analítica (primera apertura, días activos, etc.). |
 
@@ -176,12 +188,12 @@ Un caso especial: **`BrixRunGame` es un `FlameGame with ChangeNotifier`**. El HU
 | `/wallet` | `wallet` | Billetera: resumen de la economía (se abre al tocar las monedas en Home). |
 | `/store` | `store` | Tienda IAP (packs de gemas, VIP, pack de bienvenida). |
 | `/gems` | `gems` | Canjería de gemas (cosméticos exclusivos + monedas). |
-| `/debug/analytics` | `analytics-debug` | Panel de depuración de la analítica local (accesible desde la hoja del modo de prueba). |
+| `/debug/analytics` | `analytics-debug` | Panel de depuración de la analítica local (accesible desde la hoja del modo de prueba). Solo en debug/profile o con el modo de prueba habilitado; en la build de tienda redirige a `/`. |
 | `/pre-run` | `pre-run` | Pantalla previa a la carrera. |
 | `/runner` | `runner` | La partida (Flame). |
 | `/ranking/:worldId` | `ranking` | Ranking de un mundo. |
 
-**Detalle importante sobre `extra`:** `/pre-run` y `/runner` reciben datos (personaje, mundo, color, etc.) vía `state.extra`, que es efímero y se pierde al refrescar el navegador o entrar por URL directa. Por eso hay un `redirect` que devuelve a `/` (home) si esas rutas se abren sin `extra`. `errorBuilder` también cae en el home.
+**Detalle importante sobre `extra`:** `/pre-run`, `/runner` y `/ranking/:worldId` reciben datos (personaje, mundo, color, etc.) vía `state.extra`, que es efímero y se pierde al refrescar el navegador o entrar por URL directa. Por eso hay un `redirect` (`AppRouter.redirectFor`, con tests en `test/app_router_test.dart`) que devuelve a `/` (home) si esas rutas se abren sin `extra`. `errorBuilder` también cae en el home.
 
 ---
 

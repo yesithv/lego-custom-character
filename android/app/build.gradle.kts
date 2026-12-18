@@ -8,12 +8,18 @@ plugins {
 }
 
 // Firma de release. Las credenciales viven en `android/key.properties`, que NO
-// se sube al repositorio (ver .gitignore). Si ese archivo no existe se firma con
-// las claves de depuración, para que `flutter build apk --release` siga
-// funcionando en local; ese artefacto NO sirve para Google Play.
-// Plantilla: `android/key.properties.example`.
+// se sube al repositorio (ver .gitignore). Plantilla:
+// `android/key.properties.example`.
+//
+// Sin ese archivo, la build de release FALLA (antes se firmaba en silencio con
+// las claves de depuración, y ese artefacto no sirve para Google Play). Para
+// probar un release en tu dispositivo sin keystore, pídelo explícitamente:
+//   flutter build apk --release --android-project-arg=allowDebugSigning=true
+// (firmado con la clave de depuración: NUNCA lo subas a Play).
 val keystorePropertiesFile = rootProject.file("key.properties")
 val hasReleaseKeystore = keystorePropertiesFile.exists()
+val allowDebugSigning =
+    (project.findProperty("allowDebugSigning") as String?)?.toBoolean() == true
 val keystoreProperties = Properties().apply {
     if (hasReleaseKeystore) {
         load(FileInputStream(keystorePropertiesFile))
@@ -59,9 +65,30 @@ android {
             signingConfig = if (hasReleaseKeystore) {
                 signingConfigs.getByName("release")
             } else {
+                // Solo se llega a empaquetar así con -PallowDebugSigning=true
+                // (ver la comprobación de abajo).
                 signingConfigs.getByName("debug")
             }
         }
+    }
+}
+
+// Comprobación de firma: si se va a empaquetar un release (APK o AAB) sin
+// `key.properties` y sin pedir explícitamente la firma de depuración, se
+// detiene la build con instrucciones en lugar de producir un artefacto que
+// Google Play rechazaría.
+gradle.taskGraph.whenReady {
+    val packagesRelease = allTasks.any { task ->
+        task.project == project &&
+            (task.name == "assembleRelease" || task.name == "bundleRelease")
+    }
+    if (packagesRelease && !hasReleaseKeystore && !allowDebugSigning) {
+        throw GradleException(
+            "Falta android/key.properties: la build de release necesita la " +
+                "clave de subida (ver android/key.properties.example y el README). " +
+                "Para probar en local firmando con la clave de depuración, añade " +
+                "--android-project-arg=allowDebugSigning=true (NO sirve para Play)."
+        )
     }
 }
 

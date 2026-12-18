@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:run_for_win/core/services/audio_service.dart';
 import 'package:run_for_win/features/character_editor/domain/entities/character.dart';
 import 'package:run_for_win/features/runner/presentation/game/brix_run_game.dart';
+import 'package:run_for_win/features/runner/presentation/game/components/coin_component.dart';
 import 'package:run_for_win/features/runner/presentation/game/components/obstacle_component.dart';
 
 /// Monta el juego en un GameWidget para que el ticker de test lo pilote.
@@ -130,6 +131,31 @@ void main() {
       expect(game.isAlive, isTrue);
       expect(game.obstacleStreak, greaterThan(0),
           reason: 'un esquive suma a la racha');
+    });
+
+    testWidgets('los toques repetidos en el aire cuentan un solo salto (F-002)',
+        (tester) async {
+      final game = await startGame(tester);
+      for (var i = 0; i < 10; i++) {
+        game.onSwipeUp();
+      }
+      expect(game.jumpCount, 1,
+          reason: 'jumpCount alimenta las misiones: solo saltos reales');
+    });
+
+    testWidgets('un frame muy largo no salta la recogida de una moneda (F-015)',
+        (tester) async {
+      final game = await startGame(tester);
+      game.speed = 900; // velocidad máxima: la ventana de recogida es mínima
+      game.add(CoinComponent(lane: game.playerLane, initialDepth: 0.80));
+      await tester.pump(); // monta la moneda
+      final coinsBefore = game.coins;
+
+      game.update(0.4); // tirón de 400 ms en un único frame
+      await tester.pump();
+
+      expect(game.coins, greaterThan(coinsBefore),
+          reason: 'el paso se limita y la moneda cae en la ventana');
     });
 
     testWidgets('agacharse libra una barrera baja', (tester) async {

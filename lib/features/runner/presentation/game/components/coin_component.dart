@@ -27,8 +27,9 @@ class CoinComponent extends PositionComponent with HasGameReference<BrixRunGame>
   /// al llegar al jugador.
   bool get magnetized => _magnetized;
 
-  CoinComponent({required this.lane})
-      : super(size: Vector2(_baseRadius * 2, _baseRadius * 2), priority: 4);
+  CoinComponent({required this.lane, double initialDepth = 0.0})
+      : _depth = initialDepth,
+        super(size: Vector2(_baseRadius * 2, _baseRadius * 2), priority: 4);
 
   @override
   void onMount() {

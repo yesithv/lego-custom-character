@@ -169,4 +169,44 @@ void main() {
           .having((s) => s.lastReward, 'lastReward', isNotNull),
     ],
   );
+
+  // F-019: con guardado lento, ganar y gastar casi a la vez no debe perder la
+  // ganancia ni emitir un saldo viejo después de uno nuevo.
+  blocTest<WalletBloc, WalletState>(
+    'eventos seguidos se procesan en orden (ganar y luego gastar)',
+    build: () {
+      final repo = WalletRepositoryImpl(
+          _SlowWalletDs(_wallet(coins: 100, earned: 100)));
+      return WalletBloc(
+        repository: repo,
+        earnCoins: EarnCoins(repo),
+        claimDailyRoulette: ClaimDailyRoulette(repo),
+        openChest: OpenChest(repo),
+        recordRun: RecordRun(repo),
+        unlockPart: UnlockPart(repo),
+      );
+    },
+    act: (b) => b
+      ..add(const EarnCoinsEvent(50))
+      ..add(const SpendCoinsEvent(30)),
+    wait: const Duration(milliseconds: 100),
+    expect: () => [
+      isA<WalletState>().having((s) => s.wallet.coins, 'coins', 150),
+      isA<WalletState>().having((s) => s.wallet.coins, 'coins', 120),
+    ],
+  );
+}
+
+/// Datasource cuyo guardado tarda: con handlers concurrentes, el segundo evento
+/// leería el saldo anterior a que el primero termine de guardar.
+class _SlowWalletDs implements WalletLocalDatasource {
+  WalletModel model;
+  _SlowWalletDs(this.model);
+  @override
+  WalletModel getWallet() => model;
+  @override
+  Future<void> saveWallet(WalletModel m) async {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    model = m;
+  }
 }

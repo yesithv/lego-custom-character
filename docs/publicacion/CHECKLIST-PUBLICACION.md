@@ -37,7 +37,9 @@ puede hacer Claude; el resto son acciones tuyas (cuentas, trámites, arte).
 - [x] **Nombre de app** ("Run For Win"), **applicationId**, orientación vertical
   fija, compileSdk/targetSdk 36, minSdk 24.
 - [x] **Config de firma** que lee `android/key.properties` (ignorado por git) con
-  plantilla `key.properties.example`; sin él, cae a claves de depuración.
+  plantilla `key.properties.example`; sin él, la build de release **falla** con
+  instrucciones (firma de depuración solo pidiéndola con
+  `--android-project-arg=allowDebugSigning=true`, para pruebas locales).
 - [x] Verificado que la **build web sigue compilando** con el plugin de pagos
   importado (el adaptador real solo se instancia en móvil).
 - [x] **Icono y splash propios**: icono clásico (5 densidades) + **adaptativo**
@@ -55,8 +57,12 @@ puede hacer Claude; el resto son acciones tuyas (cuentas, trámites, arte).
 - [x] Plugin `in_app_purchase` en el proyecto (aislado por plataforma).
 - [x] `InAppPurchaseStoreRepository implements StoreRepository`.
 - [x] Registrado en `core/di/injection.dart`: **real en móvil, stub en web**.
-- [x] **Compuerta parental** antes de cada compra.
-- [x] Stream de compras, completar/reconocer compra y **restaurar compras**.
+- [x] **Compuerta parental** antes de cada compra: número de 3 cifras dictado
+  en palabras que se teclea (sin opciones que adivinar) y bloqueo de 60 s tras
+  3 fallos.
+- [x] Stream de compras, completar/reconocer compra y **restaurar compras**
+  (concesión idempotente por transacción; los packs restaurados recuperan sus
+  accesorios).
 - [ ] ~~Validación de recibos en un backend~~ → **fuera del MVP v1** (a cambio se
   asumen las limitaciones documentadas en el README).
 

@@ -19,6 +19,8 @@ Console con los mismos IDs del catálogo.
   **IAP (cosméticos) + gemas + suscripción VIP**. (Apple Kids prohíbe ads/analítica
   de terceros de todas formas; por eso la analítica es first-party.)
 - **Toda compra pasa por [`ParentalGate`]** (compuerta parental). Obligatorio.
+  Dicta un número de 3 cifras **en palabras** que hay que teclear (sin opciones
+  que adivinar); tras 3 fallos se bloquea 60 s para toda la app.
 - Nada de pago-para-ganar ni cajas de botín con dinero real. Solo cosmético o
   conveniencia, a precio transparente.
 
@@ -30,8 +32,10 @@ Sigue el mismo patrón desacoplado que `ScoreRepository`:
 domain/
   entities/store_product.dart   # catálogo IAP (SKUs) + tipos + badge/coinAmount
   entities/gem_product.dart     # canjería de gemas (cosméticos premium + monedas)
-  entities/entitlements.dart    # estado: gemas, totalGemsEarned, VIP, poseídos
+  entities/entitlements.dart    # estado: gemas, totalGemsEarned, VIP, poseídos,
+                                #   transacciones ya concedidas (idempotencia)
   repositories/store_repository.dart  # interfaz (buy/spendGems/grantGems/claimVipDaily)
+  usecases/reconcile_owned_content.dart  # packs poseídos ⇒ accesorios en el wallet
 data/
   models/entitlements_model.dart(.g.dart)  # Hive typeId 4 (caja 'entitlements')
   datasources/store_local_datasource.dart
@@ -42,8 +46,11 @@ presentation/
   pages/store_page.dart         # la Tienda (ruta /store, botón en Home)
 ```
 
-Los packs cosméticos desbloquean accesorios reutilizando el flujo existente del
-wallet (`UnlockPartEvent`).
+Los accesorios de los packs cosméticos los entrega `ReconcileOwnedContent`
+sobre el wallet: tras la compra, tras "Restaurar" y al arrancar la app. Es
+idempotente, así que un pack comprado o restaurado nunca se queda sin su
+contenido aunque la app se cierre a mitad (las monedas del pack se abonan solo
+en la compra).
 
 ## Cómo está cableado el pago real
 

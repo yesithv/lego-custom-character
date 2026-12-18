@@ -4,7 +4,18 @@
 > **decisiones firmes**, lo **construido** y lo **pendiente**. Mantenerlo al día
 > al cerrar cada bloque de trabajo.
 
-_Última actualización: rama `claude/google-play-publish-checklist-t7hnhk`:
+_Última actualización: rama `claude/flutter-hello-world-6u87go`: **correcciones
+de la auditoría integral** (`RUN_FOR_WIN_AUDIT.md` / `RUN_FOR_WIN_TEST_MATRIX.md`,
+en la raíz). Grupos A–E y G: carrera congelada al reiniciar, saltos inflados,
+racha por días de calendario, importes negativos, pago de continuación, WalletBloc
+en orden, paso de simulación acotado (A); compras reales robustas: errores del
+stream, concesión idempotente por transacción (`processedPurchaseIds`, campo 6
+de Entitlements), packs restaurados con sus accesorios (`ReconcileOwnedContent`),
+Tienda nunca bloqueada (B); compuerta parental con número dictado en palabras +
+teclado + bloqueo de 60 s (C); recuperación de arranque si Hive no lee los datos
+y manejadores globales de errores (D); `/ranking` sin extra, ruta de depuración
+cerrada en release e iconos PWA (E); la build de release falla sin keystore (G).
+Antes: rama `claude/google-play-publish-checklist-t7hnhk`:
 **preparación para publicar + i18n + auditoría de docs**. (1) Modo de prueba
 **seguro en release**: se conserva pero queda inerte en el AAB de Play salvo
 `--dart-define=BRIX_TESTMODE=true`. (2) **i18n**: idioma por defecto/reserva
@@ -67,9 +78,11 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
 - **Hive escrito a mano** (NO `hive_generator`/`build_runner`). `typeId` usados:
   `0` CharacterModel · `1` CharacterAppearanceModel · `2` WalletModel ·
   `3` ScoreModel · `4` EntitlementsModel · `5` AnalyticsEventModel.
-  **Próximo typeId libre: `6`.** (EntitlementsModel typeId 4 añadió el **campo**
-  `HiveField(5) totalGemsEarned`, retrocompatible: los registros viejos asumen
-  ganado = saldo actual. Añadir un campo no consume un typeId nuevo.)
+  **Próximo typeId libre: `6`.** (EntitlementsModel typeId 4 añadió los **campos**
+  `HiveField(5) totalGemsEarned` —los registros viejos asumen ganado = saldo
+  actual— y `HiveField(6) processedPurchaseIds` —transacciones ya concedidas,
+  acotada a 100; los registros viejos la leen vacía—. Añadir un campo no consume
+  un typeId nuevo.)
 - **Cajas Hive:** `characters`, `wallet`, `missions`, `scores`, `entitlements`,
   `analytics_events`, `analytics_meta`.
 - **Rutas (`go_router`, `core/router/app_router.dart`):** `home`, `gallery`,
@@ -85,8 +98,10 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
   (inamovible tras publicar), etiqueta "Run For Win", **orientación vertical
   fija**, compileSdk/targetSdk 36, minSdk 24.
 - **Firma de release** leída de `android/key.properties` (ignorado por git, con
-  plantilla `key.properties.example`); si falta, cae a claves de depuración para
-  poder probar en local.
+  plantilla `key.properties.example`); si falta, la build de release **falla**
+  con instrucciones. Para probar en local sin keystore:
+  `--android-project-arg=allowDebugSigning=true` (firma de depuración, no vale
+  para Play).
 - `versionCode`/`versionName` desde `pubspec.yaml` (`1.0.0+1`).
 
 ### Monetización y economía
@@ -236,6 +251,21 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
   Play no permite activarlo. Ver `core/test_mode/test_mode.dart` y el README.
 - **Verificar `flutter build appbundle --release` en local** (este entorno remoto
   no tiene Android SDK: `dl.google.com` está bloqueado por la política de red).
+  En la máquina Windows del usuario la build tampoco se pudo verificar todavía:
+  Gradle no logra descargar su distribución por la inspección TLS de la red
+  (error PKIX de Java) y faltan en caché AGP 9.0.1 / Kotlin 2.3.20.
+- **Pendiente de la auditoría (no hecho aún):** F-007 (rango de SDK en
+  `pubspec.yaml`: subirlo cambia la versión de lenguaje y el estilo de
+  `dart format`, hacerlo junto con el formateo), F-034 (CI: ya **fija Flutter
+  3.44.8** en `deploy-web.yml`; faltan `dart format` y build de Android),
+  F-014/F-040 (música en segundo plano y ajustes de sonido persistentes), F-017
+  (canje de gemas no atómico, riesgo bajo), F-024 (`ios/`), F-026–F-028 (legal,
+  IP y fichas: no es código).
+- **Subir de Flutter ≥ 3.47** exige migrar los imports de
+  `package:flutter/material.dart` a `material_ui` (y `Global*Localizations` a
+  `material_ui`/`cupertino_ui`): esa versión los marca como obsoletos y
+  `flutter analyze` falla con ~59 avisos. Hacerlo en una rama propia y luego
+  cambiar `FLUTTER_VERSION` en el workflow.
 
 ### Post-MVP (no bloquea)
 - **Pase de temporada** (cosméticos estacionales).

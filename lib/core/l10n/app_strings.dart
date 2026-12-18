@@ -89,6 +89,60 @@ const Map<String, Map<String, String>> kStrings = {
     'es': 'Cancelar', 'en': 'Cancel', 'pt': 'Cancelar',
     'de': 'Abbrechen', 'ru': 'Отмена', 'fr': 'Annuler',
   },
+  // ── Error al arrancar (datos locales ilegibles) ───────────────────────────
+  'startup_error_title': {
+    'es': 'No se pudieron cargar tus datos',
+    'en': "Your game data couldn't be loaded",
+    'pt': 'Não foi possível carregar seus dados',
+    'de': 'Deine Spieldaten konnten nicht geladen werden',
+    'ru': 'Не удалось загрузить данные игры',
+    'fr': 'Impossible de charger tes données de jeu',
+  },
+  'startup_error_body': {
+    'es': 'Parte del progreso guardado en este dispositivo no se pudo leer. '
+        'Puedes reintentar o restablecer solo los datos dañados.',
+    'en': 'Some progress saved on this device could not be read. '
+        'You can retry or reset only the damaged data.',
+    'pt': 'Parte do progresso salvo neste dispositivo não pôde ser lida. '
+        'Você pode tentar de novo ou redefinir só os dados danificados.',
+    'de': 'Ein Teil des gespeicherten Fortschritts konnte nicht gelesen '
+        'werden. Du kannst es erneut versuchen oder nur die beschädigten '
+        'Daten zurücksetzen.',
+    'ru': 'Часть сохранённого прогресса на этом устройстве не читается. '
+        'Можно повторить попытку или сбросить только повреждённые данные.',
+    'fr': 'Une partie de la progression enregistrée sur cet appareil est '
+        'illisible. Tu peux réessayer ou réinitialiser seulement les données '
+        'abîmées.',
+  },
+  'startup_retry': {
+    'es': 'Reintentar', 'en': 'Retry', 'pt': 'Tentar de novo',
+    'de': 'Erneut versuchen', 'ru': 'Повторить', 'fr': 'Réessayer',
+  },
+  'startup_reset': {
+    'es': 'Restablecer datos dañados', 'en': 'Reset damaged data',
+    'pt': 'Redefinir dados danificados', 'de': 'Beschädigte Daten zurücksetzen',
+    'ru': 'Сбросить повреждённые данные', 'fr': 'Réinitialiser les données abîmées',
+  },
+  'startup_reset_confirm': {
+    'es': 'Se borrará el progreso que no se pudo leer. Las compras de la '
+        'tienda (packs y Club VIP) se recuperan con «Restaurar» en la Tienda; '
+        'las gemas ya obtenidas no. ¿Continuar?',
+    'en': 'The progress that could not be read will be erased. Store '
+        'purchases (packs and VIP Club) can be recovered with "Restore" in '
+        'the Store; gems already obtained cannot. Continue?',
+    'pt': 'O progresso que não pôde ser lido será apagado. As compras da loja '
+        '(pacotes e Clube VIP) voltam com «Restaurar» na Loja; as gemas já '
+        'obtidas, não. Continuar?',
+    'de': 'Der nicht lesbare Fortschritt wird gelöscht. Käufe (Pakete und '
+        'VIP-Club) holst du im Shop mit „Wiederherstellen" zurück, bereits '
+        'erhaltene Edelsteine nicht. Fortfahren?',
+    'ru': 'Нечитаемый прогресс будет удалён. Покупки (наборы и VIP-клуб) можно '
+        'вернуть кнопкой «Восстановить» в магазине, а уже полученные гемы — '
+        'нет. Продолжить?',
+    'fr': 'La progression illisible sera effacée. Les achats (packs et Club '
+        'VIP) se récupèrent avec « Restaurer » dans la boutique ; les gemmes '
+        'déjà obtenues, non. Continuer ?',
+  },
   'ok_understood': {
     'es': 'Entendido', 'en': 'Got it', 'pt': 'Entendi',
     'de': 'Verstanden', 'ru': 'Понятно', 'fr': 'Compris',
@@ -1036,12 +1090,12 @@ const Map<String, Map<String, String>> kStrings = {
     'de': 'Elternschutz', 'ru': 'Родительский контроль', 'fr': 'Contrôle parental',
   },
   'parental_prompt': {
-    'es': 'Para continuar, pide a un adulto que resuelva:',
-    'en': 'To continue, ask an adult to solve:',
-    'pt': 'Para continuar, peça a um adulto para resolver:',
-    'de': 'Zum Fortfahren bitte einen Erwachsenen, dies zu lösen:',
-    'ru': 'Чтобы продолжить, попроси взрослого решить:',
-    'fr': 'Pour continuer, demande à un adulte de résoudre :',
+    'es': 'Para continuar, pide a un adulto que escriba este número:',
+    'en': 'To continue, ask an adult to enter this number:',
+    'pt': 'Para continuar, peça a um adulto para digitar este número:',
+    'de': 'Zum Fortfahren bitte einen Erwachsenen, diese Zahl einzugeben:',
+    'ru': 'Чтобы продолжить, попроси взрослого ввести это число:',
+    'fr': 'Pour continuer, demande à un adulte de saisir ce nombre :',
   },
   'parental_wrong': {
     'es': 'Respuesta incorrecta, inténtalo de nuevo.',
@@ -1050,6 +1104,64 @@ const Map<String, Map<String, String>> kStrings = {
     'de': 'Falsche Antwort, versuch es nochmal.',
     'ru': 'Неверный ответ, попробуй снова.',
     'fr': 'Mauvaise réponse, réessaie.',
+  },
+  'parental_attempts_left': {
+    'es': 'Intentos restantes: {n}.', 'en': 'Attempts left: {n}.',
+    'pt': 'Tentativas restantes: {n}.', 'de': 'Verbleibende Versuche: {n}.',
+    'ru': 'Осталось попыток: {n}.', 'fr': 'Essais restants : {n}.',
+  },
+  'parental_locked': {
+    'es': 'Demasiados intentos. Vuelve a intentarlo en {s} s.',
+    'en': 'Too many attempts. Try again in {s} s.',
+    'pt': 'Muitas tentativas. Tente novamente em {s} s.',
+    'de': 'Zu viele Versuche. Versuch es in {s} s erneut.',
+    'ru': 'Слишком много попыток. Попробуй снова через {s} с.',
+    'fr': 'Trop d’essais. Réessaie dans {s} s.',
+  },
+  'parental_delete': {
+    'es': 'Borrar', 'en': 'Delete', 'pt': 'Apagar',
+    'de': 'Löschen', 'ru': 'Стереть', 'fr': 'Effacer',
+  },
+  // Cifras dictadas en palabras por la compuerta parental (0–9).
+  'digit_word_0': {
+    'es': 'cero', 'en': 'zero', 'pt': 'zero',
+    'de': 'null', 'ru': 'ноль', 'fr': 'zéro',
+  },
+  'digit_word_1': {
+    'es': 'uno', 'en': 'one', 'pt': 'um',
+    'de': 'eins', 'ru': 'один', 'fr': 'un',
+  },
+  'digit_word_2': {
+    'es': 'dos', 'en': 'two', 'pt': 'dois',
+    'de': 'zwei', 'ru': 'два', 'fr': 'deux',
+  },
+  'digit_word_3': {
+    'es': 'tres', 'en': 'three', 'pt': 'três',
+    'de': 'drei', 'ru': 'три', 'fr': 'trois',
+  },
+  'digit_word_4': {
+    'es': 'cuatro', 'en': 'four', 'pt': 'quatro',
+    'de': 'vier', 'ru': 'четыре', 'fr': 'quatre',
+  },
+  'digit_word_5': {
+    'es': 'cinco', 'en': 'five', 'pt': 'cinco',
+    'de': 'fünf', 'ru': 'пять', 'fr': 'cinq',
+  },
+  'digit_word_6': {
+    'es': 'seis', 'en': 'six', 'pt': 'seis',
+    'de': 'sechs', 'ru': 'шесть', 'fr': 'six',
+  },
+  'digit_word_7': {
+    'es': 'siete', 'en': 'seven', 'pt': 'sete',
+    'de': 'sieben', 'ru': 'семь', 'fr': 'sept',
+  },
+  'digit_word_8': {
+    'es': 'ocho', 'en': 'eight', 'pt': 'oito',
+    'de': 'acht', 'ru': 'восемь', 'fr': 'huit',
+  },
+  'digit_word_9': {
+    'es': 'nueve', 'en': 'nine', 'pt': 'nove',
+    'de': 'neun', 'ru': 'девять', 'fr': 'neuf',
   },
 
   // ── Analítica (panel de depuración) ───────────────────────────────────────

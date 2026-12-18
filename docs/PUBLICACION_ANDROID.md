@@ -53,7 +53,9 @@ que ya está resuelto:
 - **`versionCode`/`versionName`** desde `pubspec.yaml` (`1.0.0+1`). Sube el
   número tras el `+` en cada envío a Play.
 - **Config de firma** que lee `android/key.properties` (ignorado por git, con
-  plantilla `key.properties.example`); si falta, cae a claves de depuración.
+  plantilla `key.properties.example`); si falta, la build de release **falla**
+  con instrucciones (solo firma con claves de depuración si se pide con
+  `--android-project-arg=allowDebugSigning=true`, para pruebas locales).
 
 Lo único **irreversible que aún depende de ti**:
 

@@ -96,7 +96,7 @@ class StubStoreRepository implements StoreRepository {
   Future<({Entitlements entitlements, bool success})> spendGems(
       int amount) async {
     var e = _ds.get().toEntity();
-    if (e.gems < amount) return (entitlements: e, success: false);
+    if (amount <= 0 || e.gems < amount) return (entitlements: e, success: false);
     e = e.copyWith(gems: e.gems - amount);
     await _ds.save(EntitlementsModel.fromEntity(e));
     return (entitlements: e, success: true);

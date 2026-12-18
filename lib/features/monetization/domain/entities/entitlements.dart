@@ -25,6 +25,15 @@ class Entitlements {
   /// Último día en que se reclamó el regalo diario VIP (null si nunca).
   final DateTime? lastVipClaim;
 
+  /// Ids de transacción de la tienda (`purchaseID`) ya concedidos. La tienda
+  /// puede volver a entregar la misma compra (p. ej. si la app se cerró antes
+  /// de confirmarla); con esta lista cada transacción se concede una sola vez.
+  /// Acotada a las [maxProcessedPurchases] más recientes.
+  final List<String> processedPurchaseIds;
+
+  /// Tope de [processedPurchaseIds] guardados (las re-entregas llegan pronto).
+  static const int maxProcessedPurchases = 100;
+
   const Entitlements({
     this.gems = 0,
     this.totalGemsEarned = 0,
@@ -32,6 +41,7 @@ class Entitlements {
     this.subscriptionActive = false,
     this.ownedProductIds = const [],
     this.lastVipClaim,
+    this.processedPurchaseIds = const [],
   });
 
   /// Gemas gastadas de por vida (derivado). Nunca negativo.
@@ -42,6 +52,18 @@ class Entitlements {
   bool get adsDisabled => adsRemoved || subscriptionActive;
 
   bool owns(String productId) => ownedProductIds.contains(productId);
+
+  /// Si la transacción [purchaseId] ya se concedió antes.
+  bool hasProcessed(String purchaseId) =>
+      processedPurchaseIds.contains(purchaseId);
+
+  /// Lista de transacciones procesadas añadiendo [purchaseId] (acotada).
+  List<String> withProcessed(String purchaseId) {
+    final ids = [...processedPurchaseIds, purchaseId];
+    return ids.length <= maxProcessedPurchases
+        ? ids
+        : ids.sublist(ids.length - maxProcessedPurchases);
+  }
 
   /// Si el VIP puede reclamar hoy su regalo diario (por día natural local).
   bool get canClaimVipDaily {
@@ -60,6 +82,7 @@ class Entitlements {
     bool? subscriptionActive,
     List<String>? ownedProductIds,
     DateTime? lastVipClaim,
+    List<String>? processedPurchaseIds,
   }) =>
       Entitlements(
         gems: gems ?? this.gems,
@@ -68,5 +91,6 @@ class Entitlements {
         subscriptionActive: subscriptionActive ?? this.subscriptionActive,
         ownedProductIds: ownedProductIds ?? this.ownedProductIds,
         lastVipClaim: lastVipClaim ?? this.lastVipClaim,
+        processedPurchaseIds: processedPurchaseIds ?? this.processedPurchaseIds,
       );
 }

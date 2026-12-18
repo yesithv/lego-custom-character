@@ -23,6 +23,12 @@ class EntitlementsModel extends HiveObject {
   @HiveField(5)
   int totalGemsEarned;
 
+  /// Transacciones de la tienda ya concedidas (ver
+  /// `Entitlements.processedPurchaseIds`). Campo añadido después: los datos
+  /// antiguos no lo traen y se leen como lista vacía.
+  @HiveField(6)
+  List<String> processedPurchaseIds;
+
   EntitlementsModel({
     required this.gems,
     required this.adsRemoved,
@@ -30,7 +36,8 @@ class EntitlementsModel extends HiveObject {
     required this.ownedProductIds,
     this.lastVipClaimMs,
     this.totalGemsEarned = 0,
-  });
+    List<String>? processedPurchaseIds,
+  }) : processedPurchaseIds = processedPurchaseIds ?? [];
 
   factory EntitlementsModel.fromEntity(Entitlements e) => EntitlementsModel(
         gems: e.gems,
@@ -39,6 +46,7 @@ class EntitlementsModel extends HiveObject {
         ownedProductIds: List.from(e.ownedProductIds),
         lastVipClaimMs: e.lastVipClaim?.millisecondsSinceEpoch,
         totalGemsEarned: e.totalGemsEarned,
+        processedPurchaseIds: List.from(e.processedPurchaseIds),
       );
 
   Entitlements toEntity() => Entitlements(
@@ -50,5 +58,6 @@ class EntitlementsModel extends HiveObject {
         lastVipClaim: lastVipClaimMs == null
             ? null
             : DateTime.fromMillisecondsSinceEpoch(lastVipClaimMs!),
+        processedPurchaseIds: List.unmodifiable(processedPurchaseIds),
       );
 }

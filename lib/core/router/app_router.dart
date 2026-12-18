@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../test_mode/test_mode.dart';
 import '../../features/character_editor/domain/entities/character.dart';
 import '../../features/character_editor/domain/entities/preset_characters.dart';
 import '../../features/character_editor/presentation/pages/character_editor_page.dart';
@@ -18,17 +19,39 @@ import '../../features/runner/presentation/pages/runner_page.dart';
 import '../../features/runner/presentation/pages/world_selection_page.dart';
 
 class AppRouter {
+  /// Rutas que se construyen a partir de `extra` (datos en memoria que se
+  /// pierden al recargar la página o al abrir la URL directamente).
+  static bool _needsExtra(String location) =>
+      location == '/pre-run' ||
+      location == '/runner' ||
+      location.startsWith('/ranking/');
+
+  /// Reglas de redirección, separadas del [GoRouter] para poder probarlas.
+  ///
+  /// - Rutas que dependen de `extra` sin él (recarga en web, enlace directo)
+  ///   → inicio, en vez de una pantalla de error por un cast de `null`.
+  /// - Herramientas de depuración (`/debug/…`) solo si [debugToolsAvailable]
+  ///   (debug/profile o modo de prueba habilitado); en la build de tienda
+  ///   llevan al inicio.
+  @visibleForTesting
+  static String? redirectFor({
+    required String location,
+    required Object? extra,
+    required bool debugToolsAvailable,
+  }) {
+    if (_needsExtra(location) && extra == null) return '/';
+    if (location.startsWith('/debug/') && !debugToolsAvailable) return '/';
+    return null;
+  }
+
   static final GoRouter router = GoRouter(
     initialLocation: '/',
     errorBuilder: (context, state) => const HomePage(),
-    redirect: (context, state) {
-      // extra is ephemeral and lost on browser refresh / direct URL access
-      final needsExtra = ['/pre-run', '/runner'];
-      if (needsExtra.contains(state.matchedLocation) && state.extra == null) {
-        return '/';
-      }
-      return null;
-    },
+    redirect: (context, state) => redirectFor(
+      location: state.matchedLocation,
+      extra: state.extra,
+      debugToolsAvailable: TestMode.instance.isAvailable,
+    ),
     routes: [
       GoRoute(
         path: '/',

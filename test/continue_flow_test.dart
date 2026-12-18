@@ -132,4 +132,81 @@ void main() {
     expect(game.bossHearts, 1,
         reason: 'Los corazones del jefe no se restauran al revivir.');
   });
+
+  group('Fin de carrera y "Jugar de nuevo" inmediato (F-001)', () {
+    testWidgets(
+        'reiniciar antes de que venza la espera del Game Over no congela la '
+        'nueva carrera y contabiliza la anterior una sola vez con sus datos',
+        (tester) async {
+      final completions = <int>[];
+      final game = await startGame(tester, onRunComplete: completions.add);
+      await simulate(tester, 1.0);
+      game.coins = 7;
+
+      game.hitObstacle();
+      game.declineContinue();
+      game.restart(); // "Jugar de nuevo" pulsado al instante
+      await simulate(tester, 0.7); // vence la espera de 500 ms
+
+      expect(game.paused, isFalse,
+          reason: 'La espera de la carrera anterior no debe pausar la nueva.');
+      expect(game.isAlive, isTrue);
+      expect(completions, [7],
+          reason: 'Una sola notificación, con las monedas de la carrera '
+              'terminada (no las de la nueva, que valen 0).');
+    });
+
+    testWidgets('sin reinicio, la carrera se contabiliza una vez y se pausa',
+        (tester) async {
+      final completions = <int>[];
+      final game = await startGame(tester, onRunComplete: completions.add);
+      await simulate(tester, 1.0);
+
+      game.hitObstacle();
+      game.declineContinue();
+      await simulate(tester, 0.7);
+      // Un flush tardío (p. ej. al salir de la página) no la duplica.
+      expect(game.flushPendingRunCompletion(), isFalse);
+
+      expect(completions, hasLength(1));
+      expect(game.paused, isTrue);
+    });
+
+    testWidgets('reiniciar justo tras la victoria tampoco congela la carrera',
+        (tester) async {
+      final completions = <int>[];
+      final game = await startGame(tester, onRunComplete: completions.add);
+      // Jefe con un corazón y embestida a punto: el siguiente esquive gana.
+      game.phase = GamePhase.bossFight;
+      game.bossHearts = 1;
+      game.dashCharge = 0.8;
+      game.onAttackDodged();
+      expect(game.phase, GamePhase.bossDefeated);
+      await simulate(tester, 1.6); // animación de derrota → victoria
+      expect(game.phase, GamePhase.victory);
+
+      game.restart(); // dentro de la espera de 400 ms
+      await simulate(tester, 0.6);
+
+      expect(game.paused, isFalse);
+      expect(completions, hasLength(1));
+    });
+  });
+
+  group('Controles mientras se decide continuar (F-002)', () {
+    testWidgets('los toques con el corredor caído no cuentan saltos',
+        (tester) async {
+      final game = await startGame(tester);
+      await simulate(tester, 0.2);
+      game.hitObstacle();
+
+      game.onSwipeUp();
+      game.onTap();
+      game.onSwipeDown();
+
+      expect(game.jumpCount, 0);
+      expect(game.onSwipeLeft(), isFalse,
+          reason: 'Tampoco se cambia de carril durante la oferta.');
+    });
+  });
 }

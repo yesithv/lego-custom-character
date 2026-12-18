@@ -16,6 +16,8 @@
 //   android/app/src/main/res/mipmap-*/ic_launcher_foreground.png (capa adaptativa)
 //   docs/publicacion/icono-512.png                               (ficha de Play)
 //   docs/publicacion/icono-preview.png                           (vista previa)
+//   web/icons/Icon-{192,512}.png, Icon-maskable-{192,512}.png,
+//   web/favicon.png                     (PWA; prueba "genera los iconos web")
 //
 // Dos variantes (constante [kVariant], una línea para cambiar):
 //
@@ -300,8 +302,15 @@ class _IconPainter extends CustomPainter {
     canvas.restore();
   }
 
+  // Compara la configuración: dos exportaciones seguidas del mismo tamaño
+  // reutilizan el render object, y con `false` la segunda salía idéntica a la
+  // primera (p. ej. el icono "maskable" igual al normal).
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _IconPainter oldDelegate) =>
+      oldDelegate.variant != variant ||
+      oldDelegate.withBackground != withBackground ||
+      oldDelegate.rounded != rounded ||
+      oldDelegate.headScale != headScale;
 }
 
 Future<void> _writePng(
@@ -406,5 +415,42 @@ void main() {
 
     expect(File('$resDir/mipmap-xxxhdpi/ic_launcher.png').existsSync(), isTrue);
     expect(math.min(1, 1), 1);
+  });
+
+  // Iconos de la web/PWA (`web/manifest.json` + `web/index.html`). Va aparte
+  // para poder regenerarlos sin tocar los de Android:
+  //   flutter test tool/gen_icon.dart --plain-name "genera los iconos web"
+  testWidgets('genera los iconos web', (tester) async {
+    for (final px in const [192, 512]) {
+      // Icono normal: esquinas redondeadas, como el clásico de Android.
+      await _writePng(
+        tester,
+        'web/icons/Icon-$px.png',
+        px,
+        withBackground: true,
+        rounded: true,
+        headScale: 0.46,
+      );
+      // "Maskable": el sistema recorta su propia forma, así que el fondo
+      // cubre todo y la figura cabe en la zona segura central (como la capa
+      // adaptativa de Android).
+      await _writePng(
+        tester,
+        'web/icons/Icon-maskable-$px.png',
+        px,
+        withBackground: true,
+        rounded: false,
+        headScale: 0.34,
+      );
+    }
+    await _writePng(
+      tester,
+      'web/favicon.png',
+      32,
+      withBackground: true,
+      rounded: true,
+      headScale: 0.46,
+    );
+    expect(File('web/icons/Icon-512.png').existsSync(), isTrue);
   });
 }

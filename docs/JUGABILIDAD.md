@@ -170,7 +170,9 @@ score = (meters + coins*5 + obstacleStreak*2) * multiplier + bossBonusScore
 | 🧲 Magnet | 5 s | Atrae monedas de los carriles adyacentes (`_magnetDuration`). |
 | ⚡ Boost | 4 s | Ráfaga de velocidad (`_boostDuration`, `+230` a la velocidad) con líneas cinéticas y sacudida. |
 
-Al recibir un golpe con escudo activo (de power-up o de héroe), se consume el escudo y se sobrevive. Sin escudo, la partida termina: el jugador "muere", suena el golpe, aparece el overlay `gameOver` y, 500 ms después, se pausa el motor y se llama a `onRunComplete(coins)`.
+Al recibir un golpe con escudo activo (de power-up o de héroe), se consume el escudo y se sobrevive. Sin escudo, el motor se pausa y aparece la **oferta de continuar** (overlay `continue`, ver `docs/ECONOMIA.md`). Si el jugador paga, `continueRun()` revive en el mismo punto con 1,5 s de escudo; si renuncia, `declineContinue()` muestra el overlay `gameOver` y, 500 ms después, se pausa el motor y se llama a `onRunComplete(coins)` (la victoria hace lo mismo a los 400 ms). Ese cierre diferido lleva la **generación** de la carrera: si el jugador pulsa "Jugar de nuevo" o sale antes de que venza, la carrera terminada se contabiliza en ese momento (una sola vez y con sus datos) y la espera ya no pausa la carrera nueva.
+
+Mientras se decide si continuar, los controles no actúan, y `jumpCount` (que alimenta las misiones de saltos) solo cuenta saltos que arrancan de verdad. El paso de simulación se limita a `maxFrameDt` (1/15 s): un tirón largo se juega a cámara lenta en vez de saltarse la ventana de recogida de monedas.
 
 ### Tipos de personaje (bonus)
 
@@ -296,7 +298,7 @@ Las piezas repetidas no se duplican: si ya está en `unlockedParts`, se entrega 
 `recordRunCompletion(coins)` se llama al terminar cada carrera:
 
 - Suma las monedas ganadas al monedero y a `totalCoinsEarned`.
-- Actualiza la **racha de días** (`runStreak`): se incrementa si la última partida fue en un día distinto dentro de las últimas 24 h; si no, se reinicia a 1.
+- Actualiza la **racha de días** (`runStreak`) por **días de calendario** en hora local: otra carrera el mismo día la mantiene, la del día siguiente la sube en 1 y saltarse un día entero la reinicia a 1 (robusta a medianoche y a los cambios de horario).
 - Con `runStreak >= 3`, `earnVipChest` es `true` → el jugador puede abrir cofre VIP.
 
 ### Tienda de piezas

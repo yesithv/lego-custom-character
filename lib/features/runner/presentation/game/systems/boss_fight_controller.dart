@@ -176,9 +176,6 @@ class BossFightController {
     g.overlays.remove(BrixRunGame._overlayHud);
     g.overlays.add(BrixRunGame._overlayVictory);
     g._publishHud();
-    Future.delayed(const Duration(milliseconds: 400), () {
-      g.pauseEngine();
-      g.onRunComplete?.call(g.coins);
-    });
+    g._scheduleRunCompletion(const Duration(milliseconds: 400));
   }
 }
