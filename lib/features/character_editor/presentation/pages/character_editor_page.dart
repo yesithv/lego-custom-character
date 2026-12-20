@@ -17,6 +17,7 @@ import '../bloc/character_editor_bloc.dart';
 import '../bloc/character_editor_event.dart';
 import '../bloc/character_editor_state.dart';
 import '../widgets/character_preview.dart';
+import '../widgets/editor_navigation.dart';
 
 /// Largo máximo del nombre de un personaje. Cubre los presets más largos
 /// (17 caracteres, p. ej. "Capitán Estrella") con un carácter de margen y
@@ -375,51 +376,29 @@ class _EditorActionButton extends StatelessWidget {
   }
 }
 
+/// Zona de ajustes: barra de categorías (H1) y, debajo, las secciones (H2) de
+/// la categoría activa.
 class _EditorTabs extends StatelessWidget {
   final CharacterAppearance appearance;
   const _EditorTabs({required this.appearance});
 
+  static const _categories = EditorCategory.values;
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 5,
+      length: _categories.length,
       child: Column(
         children: [
-          // Fondo oscuro para que las pestañas contrasten con el tema.
-          Container(
-            color: const Color(0xFF121A2C),
-            child: TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelColor: const Color(0xFFFFD700),
-              unselectedLabelColor: Colors.white70,
-              indicatorColor: const Color(0xFFFFD700),
-              indicatorWeight: 3,
-              labelStyle:
-                  const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-              unselectedLabelStyle:
-                  const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-              tabs: [
-                Tab(text: context.l10n.tr('tab_head')),
-                Tab(text: context.l10n.tr('tab_hair')),
-                Tab(text: context.l10n.tr('tab_torso')),
-                Tab(text: context.l10n.tr('tab_legs')),
-                Tab(text: context.l10n.tr('tab_accessories')),
-              ],
-            ),
-          ),
+          const EditorCategoryTabBar(categories: _categories),
           Expanded(
             child: Container(
-              color: const Color(0xFF0E1424),
+              color: EditorColors.contentBackground,
               child: DefaultTextStyle.merge(
                 style: const TextStyle(color: Colors.white),
                 child: TabBarView(
                   children: [
-                    _SkinColorTab(appearance: appearance),
-                    _HairTab(appearance: appearance),
-                    _TorsoTab(appearance: appearance),
-                    _LegsTab(appearance: appearance),
-                    _AccessoriesTab(appearance: appearance),
+                    for (final category in _categories) _contentFor(category),
                   ],
                 ),
               ),
@@ -429,6 +408,14 @@ class _EditorTabs extends StatelessWidget {
       ),
     );
   }
+
+  Widget _contentFor(EditorCategory category) => switch (category) {
+        EditorCategory.head => _SkinColorTab(appearance: appearance),
+        EditorCategory.hair => _HairTab(appearance: appearance),
+        EditorCategory.torso => _TorsoTab(appearance: appearance),
+        EditorCategory.legs => _LegsTab(appearance: appearance),
+        EditorCategory.accessories => _AccessoriesTab(appearance: appearance),
+      };
 }
 
 // ── Tab: Skin color + facial features ──────────────────────────────────────
@@ -456,89 +443,85 @@ class _SkinColorTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.l10n.tr('sec_skin'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: SkinTone.values.map((tone) {
-              final color = _skinColors[tone]!;
-              final isSelected = appearance.skinTone == tone;
-              return GestureDetector(
-                onTap: () => context.read<CharacterEditorBloc>().add(
-                      UpdateAppearance(appearance.copyWith(skinTone: tone)),
+          EditorSection(
+            title: context.l10n.tr('sec_skin'),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: SkinTone.values.map((tone) {
+                final color = _skinColors[tone]!;
+                final isSelected = appearance.skinTone == tone;
+                return GestureDetector(
+                  onTap: () => context.read<CharacterEditorBloc>().add(
+                        UpdateAppearance(appearance.copyWith(skinTone: tone)),
+                      ),
+                  child: Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isSelected
+                            ? const Color(0xFFFFD700)
+                            : Colors.white24,
+                        width: isSelected ? 3 : 1.5,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.25),
+                          blurRadius: 4,
+                        )
+                      ],
                     ),
-                child: Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFFFFD700)
-                          : Colors.white24,
-                      width: isSelected ? 3 : 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.25),
-                        blurRadius: 4,
-                      )
-                    ],
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
-          const SizedBox(height: 20),
-          Text(context.l10n.tr('sec_eyes'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<EyeStyle>(
-            values: EyeStyle.values,
-            selected: appearance.eyes,
-            label: (e) => context.l10n.tr('eye_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(eyes: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_eyes'),
+            child: _EnumSelector<EyeStyle>(
+              values: EyeStyle.values,
+              selected: appearance.eyes,
+              label: (e) => context.l10n.tr('eye_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(eyes: e)),
+                  ),
+            ),
           ),
-          const SizedBox(height: 16),
-          Text(context.l10n.tr('sec_eyebrows'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<EyebrowStyle>(
-            values: EyebrowStyle.values,
-            selected: appearance.eyebrows,
-            label: (e) => context.l10n.tr('eyebrow_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(eyebrows: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_eyebrows'),
+            child: _EnumSelector<EyebrowStyle>(
+              values: EyebrowStyle.values,
+              selected: appearance.eyebrows,
+              label: (e) => context.l10n.tr('eyebrow_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(eyebrows: e)),
+                  ),
+            ),
           ),
-          const SizedBox(height: 16),
-          Text(context.l10n.tr('sec_mouth'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<MouthStyle>(
-            values: MouthStyle.values,
-            selected: appearance.mouth,
-            label: (e) => context.l10n.tr('mouth_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(mouth: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_mouth'),
+            child: _EnumSelector<MouthStyle>(
+              values: MouthStyle.values,
+              selected: appearance.mouth,
+              label: (e) => context.l10n.tr('mouth_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(mouth: e)),
+                  ),
+            ),
           ),
-          const SizedBox(height: 20),
-          Text(context.l10n.tr('sec_facial_extra'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<FacialExtra>(
-            values: FacialExtra.values,
-            selected: appearance.facialExtra,
-            label: (e) => context.l10n.tr('facial_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(facialExtra: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_facial_extra'),
+            child: _EnumSelector<FacialExtra>(
+              values: FacialExtra.values,
+              selected: appearance.facialExtra,
+              label: (e) => context.l10n.tr('facial_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(facialExtra: e)),
+                  ),
+            ),
           ),
         ],
       ),
@@ -560,59 +543,53 @@ class _HairTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.l10n.tr('sec_type'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<HeadwearType>(
-            values: HeadwearType.values,
-            selected: appearance.headwearType,
-            label: (e) => context.l10n.tr('headwear_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(headwearType: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_type'),
+            child: _EnumSelector<HeadwearType>(
+              values: HeadwearType.values,
+              selected: appearance.headwearType,
+              label: (e) => context.l10n.tr('headwear_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(headwearType: e)),
+                  ),
+            ),
           ),
-          if (appearance.headwearType == HeadwearType.hair) ...[
-            const SizedBox(height: 16),
-            Text(context.l10n.tr('sec_hair_style'),
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            _EnumSelector<HairStyle>(
-              values: HairStyle.values,
-              selected: appearance.hairStyle,
-              label: (e) => context.l10n.tr('hair_${e.name}'),
-              onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                    UpdateAppearance(appearance.copyWith(hairStyle: e)),
-                  ),
+          if (appearance.headwearType == HeadwearType.hair)
+            EditorSection(
+              title: context.l10n.tr('sec_hair_style'),
+              child: _EnumSelector<HairStyle>(
+                values: HairStyle.values,
+                selected: appearance.hairStyle,
+                label: (e) => context.l10n.tr('hair_${e.name}'),
+                onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                      UpdateAppearance(appearance.copyWith(hairStyle: e)),
+                    ),
+              ),
             ),
-          ],
-          if (appearance.headwearType == HeadwearType.helmet) ...[
-            const SizedBox(height: 16),
-            Text(context.l10n.tr('sec_helmet_type'),
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            _EnumSelector<HelmetStyle>(
-              values: HelmetStyle.values,
-              selected: appearance.helmetStyle,
-              label: (e) => context.l10n.tr('helmet_${e.name}'),
-              onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                    UpdateAppearance(appearance.copyWith(helmetStyle: e)),
-                  ),
+          if (appearance.headwearType == HeadwearType.helmet)
+            EditorSection(
+              title: context.l10n.tr('sec_helmet_type'),
+              child: _EnumSelector<HelmetStyle>(
+                values: HelmetStyle.values,
+                selected: appearance.helmetStyle,
+                label: (e) => context.l10n.tr('helmet_${e.name}'),
+                onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                      UpdateAppearance(appearance.copyWith(helmetStyle: e)),
+                    ),
+              ),
             ),
-          ],
-          if (appearance.headwearType == HeadwearType.hat) ...[
-            const SizedBox(height: 16),
-            Text(context.l10n.tr('sec_hat_type'),
-                style: const TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            _EnumSelector<HatStyle>(
-              values: HatStyle.values,
-              selected: appearance.hatStyle,
-              label: (e) => context.l10n.tr('hat_${e.name}'),
-              onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                    UpdateAppearance(appearance.copyWith(hatStyle: e)),
-                  ),
+          if (appearance.headwearType == HeadwearType.hat)
+            EditorSection(
+              title: context.l10n.tr('sec_hat_type'),
+              child: _EnumSelector<HatStyle>(
+                values: HatStyle.values,
+                selected: appearance.hatStyle,
+                label: (e) => context.l10n.tr('hat_${e.name}'),
+                onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                      UpdateAppearance(appearance.copyWith(hatStyle: e)),
+                    ),
+              ),
             ),
-          ],
         ],
       ),
     );
@@ -633,42 +610,37 @@ class _TorsoTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.l10n.tr('sec_torso_design'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<TorsoDesign>(
-            values: TorsoDesign.values,
-            selected: appearance.torso,
-            label: (e) => context.l10n.tr('torso_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(torso: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_torso_design'),
+            child: _EnumSelector<TorsoDesign>(
+              values: TorsoDesign.values,
+              selected: appearance.torso,
+              label: (e) => context.l10n.tr('torso_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(torso: e)),
+                  ),
+            ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Text(context.l10n.tr('sec_cape'),
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              const Spacer(),
-              Switch(
-                value: appearance.hasCape,
-                onChanged: (v) => context.read<CharacterEditorBloc>().add(
-                      UpdateAppearance(appearance.copyWith(hasCape: v)),
-                    ),
-              ),
-            ],
+          // Sección de solo encabezado: el interruptor va en la misma línea.
+          EditorSection(
+            title: context.l10n.tr('sec_cape'),
+            trailing: Switch(
+              value: appearance.hasCape,
+              onChanged: (v) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(hasCape: v)),
+                  ),
+            ),
           ),
-          const SizedBox(height: 8),
-          Text(context.l10n.tr('sec_gloves'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<GloveType>(
-            values: GloveType.values,
-            selected: appearance.gloves,
-            label: (e) => context.l10n.tr('glove_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(gloves: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_gloves'),
+            child: _EnumSelector<GloveType>(
+              values: GloveType.values,
+              selected: appearance.gloves,
+              label: (e) => context.l10n.tr('glove_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(gloves: e)),
+                  ),
+            ),
           ),
         ],
       ),
@@ -690,40 +662,38 @@ class _LegsTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(context.l10n.tr('sec_legs_design'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<LegDesign>(
-            values: LegDesign.values,
-            selected: appearance.legDesign,
-            label: (e) => context.l10n.tr('legDesign_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(legDesign: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_legs_design'),
+            child: _EnumSelector<LegDesign>(
+              values: LegDesign.values,
+              selected: appearance.legDesign,
+              label: (e) => context.l10n.tr('legDesign_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(legDesign: e)),
+                  ),
+            ),
           ),
-          const SizedBox(height: 16),
-          Text(context.l10n.tr('sec_type'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<LegType>(
-            values: LegType.values,
-            selected: appearance.legType,
-            label: (e) => context.l10n.tr('legType_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(legType: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_type'),
+            child: _EnumSelector<LegType>(
+              values: LegType.values,
+              selected: appearance.legType,
+              label: (e) => context.l10n.tr('legType_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(legType: e)),
+                  ),
+            ),
           ),
-          const SizedBox(height: 16),
-          Text(context.l10n.tr('sec_shoes'),
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          _EnumSelector<ShoeType>(
-            values: ShoeType.values,
-            selected: appearance.shoes,
-            label: (e) => context.l10n.tr('shoe_${e.name}'),
-            onSelect: (e) => context.read<CharacterEditorBloc>().add(
-                  UpdateAppearance(appearance.copyWith(shoes: e)),
-                ),
+          EditorSection(
+            title: context.l10n.tr('sec_shoes'),
+            child: _EnumSelector<ShoeType>(
+              values: ShoeType.values,
+              selected: appearance.shoes,
+              label: (e) => context.l10n.tr('shoe_${e.name}'),
+              onSelect: (e) => context.read<CharacterEditorBloc>().add(
+                    UpdateAppearance(appearance.copyWith(shoes: e)),
+                  ),
+            ),
           ),
         ],
       ),
@@ -969,46 +939,42 @@ class _AccessorySlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              _OptionChip(
-                label: context.l10n.tr('opt_none'),
-                isSelected: selected == null,
-                isLocked: false,
-                onTap: () => onSelect(null),
-              ),
-              ...entries.map((entry) {
-                final isAvailable = entry.isFree ||
-                    unlockedParts.contains(entry.id) ||
-                    TestMode.instance.isOn;
-                return _OptionChip(
-                  label: context.l10n.partName(entry),
-                  isSelected: selected == entry.id,
-                  isLocked: !isAvailable,
-                  coinCost: (isAvailable || entry.premium) ? null : entry.coinCost,
-                  rarity: entry.rarity,
-                  isPremium: entry.premium,
-                  onTap: () {
-                    if (isAvailable) {
-                      onSelect(selected == entry.id ? null : entry.id);
-                    } else {
-                      onUnlock(entry);
-                    }
-                  },
-                );
-              }),
-            ],
-          ),
+    return EditorSection(
+      title: label,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            _OptionChip(
+              label: context.l10n.tr('opt_none'),
+              isSelected: selected == null,
+              isLocked: false,
+              onTap: () => onSelect(null),
+            ),
+            ...entries.map((entry) {
+              final isAvailable = entry.isFree ||
+                  unlockedParts.contains(entry.id) ||
+                  TestMode.instance.isOn;
+              return _OptionChip(
+                label: context.l10n.partName(entry),
+                isSelected: selected == entry.id,
+                isLocked: !isAvailable,
+                coinCost:
+                    (isAvailable || entry.premium) ? null : entry.coinCost,
+                rarity: entry.rarity,
+                isPremium: entry.premium,
+                onTap: () {
+                  if (isAvailable) {
+                    onSelect(selected == entry.id ? null : entry.id);
+                  } else {
+                    onUnlock(entry);
+                  }
+                },
+              );
+            }),
+          ],
         ),
-        const SizedBox(height: 12),
-      ],
+      ),
     );
   }
 }
@@ -1075,9 +1041,8 @@ class _OptionChip extends StatelessWidget {
               ],
               Text(
                 label,
-                style: TextStyle(
+                style: EditorTypography.option.copyWith(
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                  fontSize: 13,
                   color: isSelected
                       ? Colors.black
                       : isLocked
@@ -1185,9 +1150,8 @@ class _EnumSelector<T> extends StatelessWidget {
             ),
             child: Text(
               label(v),
-              style: TextStyle(
+              style: EditorTypography.option.copyWith(
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                fontSize: 13,
                 color: isSelected ? Colors.black : Colors.white70,
               ),
             ),

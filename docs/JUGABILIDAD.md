@@ -44,6 +44,14 @@ La apariencia (`CharacterAppearance`) se compone por capas:
 
 El personaje se dibuja por código (formas y colores), no con sprites, y se guarda en Hive (caja `characters`).
 
+**Interfaz del editor (jerarquía H1 / H2).** La zona de ajustes se organiza como los encabezados de una página web, con los componentes de `character_editor/presentation/widgets/editor_navigation.dart`:
+
+- **H1 · Categoría** (`EditorCategoryTabBar`): Cabeza, Cabello, Torso, Piernas y Accesorios (`EditorCategory`), con icono + texto de 16 px y una píldora amarilla en la activa. La barra se desliza en horizontal si no caben todas (p. ej. en teléfonos).
+- **H2 · Sección** (`EditorSection` / `EditorSectionHeader`): cada grupo de ajustes (Color de piel, Ojos, Cejas…, y cada ranura de accesorio) va en su tarjeta, con barra de acento y título de 15 px; el título se anuncia como encabezado a los lectores de pantalla.
+- **Opción:** chips de 13 px.
+
+La escala tipográfica está en `EditorTypography` (H1 > H2 > opción) y la cubre `test/editor_navigation_test.dart`. Una categoría nueva se añade a `EditorCategory` (con su clave `tab_*` traducida) y a la `switch` de `_EditorTabs`.
+
 > **Estabilidad de enums:** Hive persiste los enums por **índice**, así que los valores nuevos se **añaden siempre al final** de cada enum (ver comentarios en `character.dart`). Nunca reordenes ni intercales valores: romperías los personajes ya guardados.
 
 ## Personajes precargados (presets)
