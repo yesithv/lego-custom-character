@@ -197,8 +197,16 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
   progreso de la derecha; los metros se ven en el resumen final.
 - **Atajo del modo de prueba endurecido**: hay que mantener pulsado el título
   10 s (antes 500 ms), sin pista visual.
-- **Icono propio** generado por código (`tool/gen_icon.dart`): clásico en 5
-  densidades + adaptativo (Android 8+) + 512² para la ficha; splash azul Brix.
+- **Icono propio** generado por código (`tool/gen_icon.dart`, arte en
+  `tool/app_icon_art.dart`): **mosaico cuadrado azul Brix con el busto del
+  personaje por defecto del editor** (`CharacterAppearance.newCharacter`).
+  Clásico en 5 densidades + adaptativo (Android 8+) + 512² para la ficha; splash
+  azul Brix. En Android 8+ la forma la recorta el launcher (círculo en Pixel,
+  squircle en Samsung), así que el fondo adaptativo es **transparente** y el
+  mosaico va entero dentro de la zona segura (66 dp): se ve cuadrado en
+  cualquier teléfono, algo más pequeño que los iconos redondos vecinos.
+  Simulación en `docs/publicacion/icono-preview.png`. Si cambia el personaje por
+  defecto, regenerar; `test/app_icon_test.dart` valida los PNG empaquetados.
 
 ### Música por mundo
 - **2 pistas por mundo en `.mp3`** (16 en total), elegibles antes de correr:
@@ -237,7 +245,8 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
 ### Para lanzar el MVP v1 (bloqueadores, ninguno es código de la app)
 - ~~**Icono y splash propios**~~ → **hecho**: icono generado por código
   (`tool/gen_icon.dart`, 5 densidades + adaptativo + 512² para la ficha) y splash
-  azul Brix. Habrá que regenerarlo si se rediseña el _trade dress_.
+  azul Brix. Muestra el personaje por defecto (piel media, pelo que tapa el
+  stud); habrá que regenerarlo si se rediseña el _trade dress_.
 - **Productos IAP dados de alta** en Play Console con los IDs del catálogo
   (los 6: `bundle_starter`, `vip_monthly`, `vip_yearly`, `gems_small`,
   `gems_medium`, `gems_large`).

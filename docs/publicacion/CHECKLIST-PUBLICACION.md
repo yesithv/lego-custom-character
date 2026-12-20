@@ -44,8 +44,9 @@ puede hacer Claude; el resto son acciones tuyas (cuentas, trámites, arte).
   importado (el adaptador real solo se instancia en móvil).
 - [x] **Icono y splash propios**: icono clásico (5 densidades) + **adaptativo**
   (Android 8+) y splash azul Brix. Generados por código con
-  `flutter test tool/gen_icon.dart`; dos variantes en `kVariant` (bloque, la que
-  se publica / cabeza de minifigura).
+  `flutter test tool/gen_icon.dart`: mosaico cuadrado con el busto del personaje
+  por defecto del editor; fondo adaptativo transparente para que el launcher no
+  lo vuelva redondo (validado por `test/app_icon_test.dart`).
 - [ ] Crear el **keystore de subida** y rellenar `android/key.properties`
   (comandos en el README).
 - [ ] `flutter build appbundle --release` **verificado en local** (las sesiones
@@ -91,8 +92,9 @@ puede hacer Claude; el resto son acciones tuyas (cuentas, trámites, arte).
 ## 6. Ficha de la tienda (`FICHA-DE-TIENDA.md`)
 
 - [ ] Nombre, descripción breve y descripción completa (ES + EN).
-- [x] **Icono** 512² → `docs/publicacion/icono-512.png` (revisarlo si se
-  rediseña el trade dress).
+- [x] **Icono** 512² → `docs/publicacion/icono-512.png`: cuadrado lleno y opaco,
+  sin esquinas (Google Play aplica su propio redondeo). Revisarlo si se rediseña
+  el trade dress.
 - [ ] **Capturas** (mín. 2) y **gráfico destacado** (1024×500).
 - [ ] Categoría, precio (Gratis + IAP), "sin anuncios".
 

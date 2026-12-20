@@ -147,6 +147,11 @@ class CharacterAppearance extends Equatable {
     this.accessories = const CharacterAccessories(),
   });
 
+  /// Apariencia con la que arranca un personaje nuevo en el editor. Es también
+  /// el personaje que aparece en el icono de la app (`tool/app_icon_art.dart`):
+  /// si cambia, hay que regenerar el icono con `flutter test tool/gen_icon.dart`.
+  static const newCharacter = CharacterAppearance();
+
   CharacterAppearance copyWith({
     SkinTone? skinTone,
     EyeStyle? eyes,
