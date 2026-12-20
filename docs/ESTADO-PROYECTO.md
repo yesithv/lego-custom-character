@@ -4,7 +4,13 @@
 > **decisiones firmes**, lo **construido** y lo **pendiente**. Mantenerlo al día
 > al cerrar cada bloque de trabajo.
 
-_Última actualización: rama `claude/flutter-hello-world-6u87go`: **correcciones
+_Última actualización: rama `fix-hide-keyboard`: **el teclado ya no se queda
+abierto** tras escribir el nombre del personaje (probado en móvil, nativo y web).
+Nuevo `AppTextField` (`core/widgets/app_text_field.dart`): se cierra al tocar
+fuera —con un solo toque, que además activa lo tocado—, con "Listo" o con su
+botón ✓; tampoco reaparece al cerrar los diálogos de piezas del editor. Es la
+única entrada de texto de la app y la convención es usarlo siempre en lugar de
+`TextField`. Antes: rama `claude/flutter-hello-world-6u87go`: **correcciones
 de la auditoría integral** (`RUN_FOR_WIN_AUDIT.md` / `RUN_FOR_WIN_TEST_MATRIX.md`,
 en la raíz). Grupos A–E y G: carrera congelada al reiniciar, saltos inflados,
 racha por días de calendario, importes negativos, pago de continuación, WalletBloc

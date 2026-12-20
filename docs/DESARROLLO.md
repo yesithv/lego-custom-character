@@ -46,6 +46,7 @@ flutter build web --release --base-href "/lego-custom-character/"
 - **BLoC** con el trío `Event` / `State` / `Bloc`. Estados y eventos con `Equatable`.
 - **Inyección** vía `get_it` (`sl`). Registra en `initDependencies()`: `registerLazySingleton` para datasources/repos/usecases, `registerFactory` para BLoCs.
 - **Idioma:** los textos visibles se traducen con el sistema i18n (`core/l10n/`), con **inglés por defecto** y detección del idioma del dispositivo. Los campos de nombre/descripción de las entidades de dominio están en español como **fuente de respaldo** (se traducen vía helpers como `worldName`, `musicName`, etc.); código y tipos en inglés/estilo Dart.
+- **Campos de texto:** usa siempre `AppTextField` (`core/widgets/app_text_field.dart`), nunca `TextField` directo. En Android/iOS nativos Flutter no cierra el teclado al tocar fuera del campo, y en una app para niños eso deja el teclado tapando la pantalla; `AppTextField` lo cierra al tocar fuera (sin consumir el toque), con "Listo" y con un botón ✓ visible mientras se escribe.
 - **Lints:** `flutter_lints` figura en `pubspec.yaml`, pero el proyecto **no tiene `analysis_options.yaml`** (decisión deliberada: activarlo saca ~28 avisos cosméticos que habría que limpiar aparte). Por eso `flutter analyze` corre con las reglas por defecto del SDK. Ejecútalo siempre antes de subir; objetivo: **0 issues**.
 
 ---
@@ -205,6 +206,8 @@ La **música de fondo** usa un reproductor propio en bucle: `playMusic(asset)` /
   - `reward_pools_test.dart` — pools de recompensas (ruleta/cofres).
   - `roulette_button_test.dart` — botón de la ruleta diaria.
   - `portrait_orientation_test.dart` — bloqueo de orientación / `PortraitGate`.
+  - `app_text_field_test.dart` — `AppTextField`: el teclado se cierra al tocar fuera (sin consumir el toque), con "Listo" y con el botón ✓; no se cierra al tocar dentro.
+  - `character_editor_keyboard_test.dart` — editor: tras escribir el nombre, tocar una opción cierra el teclado y la aplica; cerrar el diálogo de una pieza bloqueada no reabre el teclado.
 - Ejecuta `flutter test`.
 - Al probar BLoCs, mockea los usecases/repositorios con `mocktail` y usa `blocTest` para verificar la secuencia de estados emitida.
 - Para probar el juego, `BrixRunGame` acepta `bossTriggerMeters` por constructor para provocar la pelea sin correr 2000 m reales.
