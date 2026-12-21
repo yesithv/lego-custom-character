@@ -1,343 +1,66 @@
 // Generador del icono de la app (Run For Win).
 //
-// Dibuja el icono por código —igual que el juego dibuja a los personajes— y
-// exporta todos los tamaños que necesitan Android y la ficha de Google Play.
-// No hay ningún PNG "fuente" que mantener: se edita este archivo y se vuelve a
-// generar.
+// Dibuja el icono por código —con el mismo `CharacterPreview` que usa el juego—
+// y exporta todos los tamaños que necesitan Android, la ficha de Google Play y
+// la web. No hay ningún PNG "fuente" que mantener: se edita `app_icon_art.dart`
+// y se vuelve a generar.
 //
 //   flutter test tool/gen_icon.dart
 //
 // (Se ejecuta con `flutter test` porque hace falta el rasterizador de Flutter
 // para exportar PNG. Vive en `tool/` y no en `test/` a propósito, para que no
-// forme parte de la batería de pruebas.)
+// forme parte de la batería de pruebas. Las pruebas del icono que sí corren en
+// CI están en `test/app_icon_test.dart` y validan los PNG que se generan aquí.)
+//
+// Diseño: mosaico cuadrado azul Brix con el busto del personaje con el que
+// arranca el editor (`CharacterAppearance.newCharacter`). Si cambia ese
+// personaje o el arte, hay que volver a ejecutar este generador.
 //
 // Salidas:
-//   android/app/src/main/res/mipmap-*/ic_launcher.png            (icono clásico)
-//   android/app/src/main/res/mipmap-*/ic_launcher_foreground.png (capa adaptativa)
-//   docs/publicacion/icono-512.png                               (ficha de Play)
-//   docs/publicacion/icono-preview.png                           (vista previa)
-//   web/icons/Icon-{192,512}.png, Icon-maskable-{192,512}.png,
-//   web/favicon.png                     (PWA; prueba "genera los iconos web")
-//
-// Dos variantes (constante [kVariant], una línea para cambiar):
-//
-//   • [IconVariant.brick] (la que se publica): un bloque amarillo con estelas de
-//     velocidad. Dice "juego de bloques + carrera" sin usar el elemento de
-//     *trade dress* más delicado.
-//   • [IconVariant.minifigHead]: cabeza de minifigura sonriente. Encaja mejor con
-//     el arte del juego, pero una cabeza amarilla con stud es justo la seña de
-//     identidad que `docs/publicacion/CHECKLIST-PUBLICACION.md` marca como riesgo
-//     de propiedad intelectual, y el icono es la superficie más visible de la app.
-//
-// Legible a 48 px en las dos: una sola figura, mucho contraste y cero texto.
+//   android/app/src/main/res/mipmap-*/ic_launcher_foreground.png
+//       Capa frontal del icono adaptativo (Android 8+). El fondo adaptativo es
+//       transparente (`mipmap-anydpi-v26/ic_launcher.xml`), así que esta capa
+//       es todo el icono: el mosaico dentro de la zona segura, para que se vea
+//       cuadrado con cualquier máscara de launcher.
+//   android/app/src/main/res/mipmap-*/ic_launcher.png
+//       Icono clásico (Android 7 o anterior): el mosaico llena el lienzo.
+//   docs/publicacion/icono-512.png
+//       Ficha de Google Play: cuadrado lleno y opaco (Play pone las esquinas).
+//   docs/publicacion/icono-preview.png
+//       Simulación para revisar el diseño: máscara circular (Pixel), squircle
+//       (Samsung) y la ficha de Play con su redondeo.
+//   web/icons/Icon-{192,512}.png, Icon-maskable-{192,512}.png, web/favicon.png
+//       PWA; prueba aparte "genera los iconos web".
 
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Qué figura se dibuja en el icono.
-enum IconVariant {
-  /// Bloque amarillo con estelas. Menos riesgo de IP → es la que se publica.
-  brick,
-
-  /// Cabeza de minifigura sonriente. Más cercana al arte del juego.
-  minifigHead,
-}
-
-/// Variante que se exporta a `android/` y a la ficha de la tienda.
-const kVariant = IconVariant.brick;
-
-// Paleta de marca (misma que el tema de la app).
-const _brixYellow = Color(0xFFFFD700);
-const _brixBlueTop = Color(0xFF0B4CA8);
-const _brixBlueBottom = Color(0xFF05306B);
-const _faceInk = Color(0xFF2B2000);
-
-/// Fondo azul con patrón de puntos, como el Home del juego.
-/// [inset] recorta el degradado a un cuadrado redondeado (icono clásico);
-/// con `inset = 0` cubre todo el lienzo (capa de fondo del icono adaptativo).
-void _paintBackground(Canvas canvas, double s, {required bool rounded}) {
-  final rect = Rect.fromLTWH(0, 0, s, s);
-  if (rounded) {
-    canvas.save();
-    canvas.clipRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(s * 0.22)));
-  }
-  canvas.drawRect(
-    rect,
-    Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [_brixBlueTop, _brixBlueBottom],
-      ).createShader(rect),
-  );
-  // Puntos sutiles
-  final dot = Paint()..color = Colors.white.withValues(alpha: 0.055);
-  final step = s / 9;
-  for (var y = step / 2; y < s; y += step) {
-    for (var x = step / 2; x < s; x += step) {
-      canvas.drawCircle(Offset(x, y), s * 0.014, dot);
-    }
-  }
-  if (rounded) canvas.restore();
-}
-
-/// Estelas de velocidad a la izquierda de la figura. Se recortan al lienzo con
-/// un margen, para que nunca queden cortadas contra el borde del icono.
-void _paintSpeedStreaks(Canvas canvas, double s, Rect figure) {
-  final streak = Paint()
-    ..color = Colors.white.withValues(alpha: 0.72)
-    ..strokeCap = StrokeCap.round;
-  final margin = s * 0.10;
-  final lengths = [0.20, 0.30, 0.16];
-  for (var i = 0; i < 3; i++) {
-    final y = figure.top + figure.height * (0.20 + i * 0.30);
-    streak.strokeWidth = s * (0.032 - i * 0.005);
-    final x0 = math.max(margin, figure.left - s * lengths[i]);
-    final x1 = figure.left - s * 0.05;
-    if (x1 <= x0) continue;
-    canvas.drawLine(Offset(x0, y), Offset(x1, y), streak);
-  }
-}
-
-/// Bloque Brix: ladrillo amarillo de 3 studs, con acabado de plástico.
-void _paintBrick(Canvas canvas, double s, Rect body) {
-  final studR = body.width * 0.115;
-  final studY = body.top - studR * 0.55;
-  for (final f in [0.22, 0.5, 0.78]) {
-    final c = Offset(body.left + body.width * f, studY);
-    final r = Rect.fromCircle(center: c, radius: studR);
-    canvas.drawOval(
-      Rect.fromCenter(
-          center: c, width: studR * 2, height: studR * 1.55),
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_lighten(_brixYellow, 0.14), _darken(_brixYellow, 0.06)],
-        ).createShader(r),
-    );
-  }
-
-  final rr = RRect.fromRectAndRadius(body, Radius.circular(body.height * 0.16));
-  canvas.drawRRect(
-    rr,
-    Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          _lighten(_brixYellow, 0.12),
-          _brixYellow,
-          _darken(_brixYellow, 0.14),
-        ],
-        stops: const [0.0, 0.5, 1.0],
-      ).createShader(body),
-  );
-  canvas.drawRRect(
-    rr,
-    Paint()
-      ..color = _darken(_brixYellow, 0.32)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.013,
-  );
-  // Reflejo de plástico brillante
-  canvas.drawRRect(
-    RRect.fromRectAndRadius(
-      Rect.fromLTWH(body.left + body.width * 0.07,
-          body.top + body.height * 0.12, body.width * 0.42, body.height * 0.20),
-      Radius.circular(body.height * 0.10),
-    ),
-    Paint()..color = Colors.white.withValues(alpha: 0.30),
-  );
-}
-
-/// Cabeza de minifigura: bloque amarillo brillante con stud arriba y cara.
-void _paintHead(Canvas canvas, double s, Rect head) {
-  // Stud (mini cilindro) asomando por la coronilla
-  final studR = head.width * 0.17;
-  final studC = Offset(head.center.dx, head.top - studR * 0.45);
-  final studRect = Rect.fromCircle(center: studC, radius: studR);
-  canvas.drawCircle(
-    studC,
-    studR,
-    Paint()
-      ..shader = RadialGradient(
-        center: const Alignment(-0.35, -0.4),
-        colors: [
-          _lighten(_brixYellow, 0.16),
-          _brixYellow,
-          _darken(_brixYellow, 0.16),
-        ],
-      ).createShader(studRect),
-  );
-
-  // Bloque de la cabeza
-  final rr = RRect.fromRectAndRadius(head, Radius.circular(head.width * 0.20));
-  canvas.drawRRect(
-    rr,
-    Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          _lighten(_brixYellow, 0.10),
-          _brixYellow,
-          _darken(_brixYellow, 0.13),
-        ],
-        stops: const [0.0, 0.52, 1.0],
-      ).createShader(head),
-  );
-  // Contorno tonal (nunca negro plano)
-  canvas.drawRRect(
-    rr,
-    Paint()
-      ..color = _darken(_brixYellow, 0.30)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.012,
-  );
-  // Brillo de plástico en la mejilla
-  canvas.drawOval(
-    Rect.fromLTWH(head.left + head.width * 0.10, head.top + head.height * 0.10,
-        head.width * 0.24, head.height * 0.34),
-    Paint()..color = Colors.white.withValues(alpha: 0.22),
-  );
-
-  // Cara: ojos con destello + sonrisa
-  final eyeR = head.width * 0.085;
-  final eyeY = head.top + head.height * 0.42;
-  for (final dx in [-0.20, 0.20]) {
-    final c = Offset(head.center.dx + head.width * dx, eyeY);
-    canvas.drawCircle(c, eyeR, Paint()..color = _faceInk);
-    canvas.drawCircle(
-      Offset(c.dx - eyeR * 0.3, c.dy - eyeR * 0.32),
-      eyeR * 0.32,
-      Paint()..color = Colors.white.withValues(alpha: 0.9),
-    );
-  }
-  final smile = Path()
-    ..moveTo(head.center.dx - head.width * 0.20,
-        head.top + head.height * 0.62)
-    ..quadraticBezierTo(
-      head.center.dx,
-      head.top + head.height * 0.80,
-      head.center.dx + head.width * 0.20,
-      head.top + head.height * 0.62,
-    );
-  canvas.drawPath(
-    smile,
-    Paint()
-      ..color = _faceInk
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = s * 0.022
-      ..strokeCap = StrokeCap.round,
-  );
-}
-
-Color _lighten(Color c, double a) {
-  final h = HSLColor.fromColor(c);
-  return h.withLightness((h.lightness + a).clamp(0.0, 1.0)).toColor();
-}
-
-Color _darken(Color c, double a) {
-  final h = HSLColor.fromColor(c);
-  return h.withLightness((h.lightness - a).clamp(0.0, 1.0)).toColor();
-}
-
-/// Icono completo (fondo + figura). [rounded] recorta las esquinas.
-class _IconPainter extends CustomPainter {
-  final IconVariant variant;
-  final bool withBackground;
-  final bool rounded;
-
-  /// Fracción del lienzo que ocupa la cabeza. En el icono adaptativo la figura
-  /// tiene que caber en el 66 % central (zona segura), porque el launcher
-  /// recorta los bordes con la forma que quiera.
-  final double headScale;
-
-  const _IconPainter({
-    required this.variant,
-    required this.withBackground,
-    required this.rounded,
-    required this.headScale,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    if (withBackground) _paintBackground(canvas, s, rounded: rounded);
-
-    // Figura ligeramente a la derecha: deja aire a las estelas de velocidad.
-    final side = s * headScale;
-    final figure = switch (variant) {
-      IconVariant.minifigHead => Rect.fromCenter(
-          center: Offset(s * 0.56, s * 0.53),
-          width: side,
-          height: side * 0.94,
-        ),
-      IconVariant.brick => Rect.fromCenter(
-          center: Offset(s * 0.56, s * 0.55),
-          width: side * 1.20,
-          height: side * 0.62,
-        ),
-    };
-
-    // Inclinación leve: sensación de carrera
-    canvas.save();
-    canvas.translate(figure.center.dx, figure.center.dy);
-    canvas.rotate(-0.06);
-    canvas.translate(-figure.center.dx, -figure.center.dy);
-    _paintSpeedStreaks(canvas, s, figure);
-    switch (variant) {
-      case IconVariant.minifigHead:
-        _paintHead(canvas, s, figure);
-      case IconVariant.brick:
-        _paintBrick(canvas, s, figure);
-    }
-    canvas.restore();
-  }
-
-  // Compara la configuración: dos exportaciones seguidas del mismo tamaño
-  // reutilizan el render object, y con `false` la segunda salía idéntica a la
-  // primera (p. ej. el icono "maskable" igual al normal).
-  @override
-  bool shouldRepaint(covariant _IconPainter oldDelegate) =>
-      oldDelegate.variant != variant ||
-      oldDelegate.withBackground != withBackground ||
-      oldDelegate.rounded != rounded ||
-      oldDelegate.headScale != headScale;
-}
+import 'app_icon_art.dart';
 
 Future<void> _writePng(
   WidgetTester tester,
   String path,
-  int px, {
-  required bool withBackground,
-  required bool rounded,
-  required double headScale,
-}) async {
+  Size size,
+  Widget child,
+) async {
   const key = ValueKey('icon');
-  tester.view.physicalSize = Size(px + 40, px + 40);
+  tester.view.physicalSize = Size(size.width + 40, size.height + 40);
   tester.view.devicePixelRatio = 1.0;
   await tester.pumpWidget(
     Directionality(
       textDirection: TextDirection.ltr,
       child: Center(
-        child: RepaintBoundary(
-          key: key,
-          child: CustomPaint(
-            size: Size(px.toDouble(), px.toDouble()),
-            painter: _IconPainter(
-              variant: kVariant,
-              withBackground: withBackground,
-              rounded: rounded,
-              headScale: headScale,
-            ),
+        // Árbol nuevo en cada exportación: dos PNG seguidos del mismo tamaño
+        // no pueden reutilizar lo pintado en el anterior.
+        child: KeyedSubtree(
+          key: ValueKey(path),
+          child: RepaintBoundary(
+            key: key,
+            child: SizedBox.fromSize(size: size, child: child),
           ),
         ),
       ),
@@ -354,7 +77,78 @@ Future<void> _writePng(
     image.dispose();
   });
   // ignore: avoid_print
-  print('  ✓ $path (${px}px)');
+  print('  ✓ $path (${size.width.round()}×${size.height.round()})');
+}
+
+Future<void> _writeIcon(
+  WidgetTester tester,
+  String path,
+  AppIconLayout layout,
+) =>
+    _writePng(tester, path, layout.canvas, AppIconArt(layout: layout));
+
+/// Cómo se ve el icono adaptativo en un launcher: la capa de 108 dp se muestra
+/// recortada por la máscara al 66 % central (72 dp).
+Widget _launcherMock(double display, Path Function(Rect) mask) {
+  final layer = display * AppIconLayout.adaptiveCanvasDp / 72;
+  return SizedBox.square(
+    dimension: display,
+    child: ClipPath(
+      clipper: _MaskClipper(mask),
+      child: OverflowBox(
+        maxWidth: layer,
+        maxHeight: layer,
+        child: AppIconArt(layout: AppIconLayout.adaptive(layer)),
+      ),
+    ),
+  );
+}
+
+class _MaskClipper extends CustomClipper<Path> {
+  const _MaskClipper(this.mask);
+
+  final Path Function(Rect) mask;
+
+  @override
+  Path getClip(Size size) => mask(Offset.zero & size);
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => true;
+}
+
+Widget _previewSheet() {
+  const panel = 256.0;
+  const display = 192.0;
+  Widget cell(Widget child) => SizedBox.square(
+        dimension: panel,
+        child: Center(child: child),
+      );
+  return DecoratedBox(
+    // Fondo de pantalla neutro y oscuro: el caso de menos contraste.
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF5B6475), Color(0xFF1E2229)],
+      ),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        cell(_launcherMock(display, (r) => Path()..addOval(r))),
+        cell(_launcherMock(
+          display,
+          (r) => Path()
+            ..addRRect(
+                RRect.fromRectAndRadius(r, Radius.circular(r.width * 0.34))),
+        )),
+        cell(ClipRRect(
+          borderRadius: BorderRadius.circular(display * 0.20),
+          child: AppIconArt(layout: AppIconLayout.fullBleed(display)),
+        )),
+      ],
+    ),
+  );
 }
 
 void main() {
@@ -372,85 +166,56 @@ void main() {
   testWidgets('genera los iconos de la app', (tester) async {
     for (final entry in densities.entries) {
       final dir = '$resDir/mipmap-${entry.key}';
-      // Icono clásico: 48 dp, figura grande, esquinas redondeadas.
-      await _writePng(
+      await _writeIcon(
         tester,
         '$dir/ic_launcher.png',
-        (48 * entry.value).round(),
-        withBackground: true,
-        rounded: true,
-        headScale: 0.46,
+        AppIconLayout.roundedTile((48 * entry.value).roundToDouble()),
       );
-      // Capa frontal del icono adaptativo: 108 dp, figura dentro del 66 %
-      // central y fondo transparente (lo pone `ic_launcher_background`).
-      await _writePng(
+      await _writeIcon(
         tester,
         '$dir/ic_launcher_foreground.png',
-        (108 * entry.value).round(),
-        withBackground: false,
-        rounded: false,
-        headScale: 0.34,
+        AppIconLayout.adaptive(
+            (AppIconLayout.adaptiveCanvasDp * entry.value).roundToDouble()),
       );
     }
 
-    // Ficha de Google Play: PNG de 512×512 sin transparencia.
-    await _writePng(
+    await _writeIcon(
       tester,
       'docs/publicacion/icono-512.png',
-      512,
-      withBackground: true,
-      rounded: true,
-      headScale: 0.46,
+      AppIconLayout.fullBleed(512),
     );
 
-    // Vista previa grande para revisar el diseño.
     await _writePng(
       tester,
       'docs/publicacion/icono-preview.png',
-      768,
-      withBackground: true,
-      rounded: true,
-      headScale: 0.46,
+      const Size(768, 256),
+      _previewSheet(),
     );
 
     expect(File('$resDir/mipmap-xxxhdpi/ic_launcher.png').existsSync(), isTrue);
-    expect(math.min(1, 1), 1);
   });
 
   // Iconos de la web/PWA (`web/manifest.json` + `web/index.html`). Va aparte
   // para poder regenerarlos sin tocar los de Android:
   //   flutter test tool/gen_icon.dart --plain-name "genera los iconos web"
   testWidgets('genera los iconos web', (tester) async {
-    for (final px in const [192, 512]) {
-      // Icono normal: esquinas redondeadas, como el clásico de Android.
-      await _writePng(
+    for (final px in const [192.0, 512.0]) {
+      await _writeIcon(
         tester,
-        'web/icons/Icon-$px.png',
-        px,
-        withBackground: true,
-        rounded: true,
-        headScale: 0.46,
+        'web/icons/Icon-${px.round()}.png',
+        AppIconLayout.roundedTile(px),
       );
-      // "Maskable": el sistema recorta su propia forma, así que el fondo
-      // cubre todo y la figura cabe en la zona segura central (como la capa
-      // adaptativa de Android).
-      await _writePng(
+      // "Maskable": el sistema recorta su propia forma (como mínimo deja el
+      // círculo central del 80 %), así que el fondo cubre todo y el personaje
+      // se encuadra para que la cabeza quede dentro de ese círculo y el corte
+      // del busto caiga en el pecho.
+      await _writeIcon(
         tester,
-        'web/icons/Icon-maskable-$px.png',
-        px,
-        withBackground: true,
-        rounded: false,
-        headScale: 0.34,
+        'web/icons/Icon-maskable-${px.round()}.png',
+        AppIconLayout.fullBleed(px, safeZone: 0.9),
       );
     }
-    await _writePng(
-      tester,
-      'web/favicon.png',
-      32,
-      withBackground: true,
-      rounded: true,
-      headScale: 0.46,
-    );
+    await _writeIcon(tester, 'web/favicon.png', AppIconLayout.roundedTile(32));
     expect(File('web/icons/Icon-512.png').existsSync(), isTrue);
   });
 }
