@@ -240,4 +240,5 @@ Ambos reproductores están **tras interfaz** (`SfxPlayer`, `MusicPlayer`) con su
 - **Nunca** push directo a `main` ni a `dev`. Crea la rama del cambio desde `dev`, súbela y abre PR con base `dev`. Cuando `dev` esté validado, PR de `dev` a `main`. El merge lo hace el usuario.
 - El CI (`.github/workflows/deploy-web.yml`) hace análisis, pruebas y **build** en push a `main`/`dev` y en PRs hacia ellas; **deploy** en push a `dev` (→ `/lego-custom-character/dev/`) y a `main` (→ raíz), ambos en `gh-pages` vía `peaceiris/actions-gh-pages`.
 - Los PR hacia `main` que no vengan de `dev` fallan el check "PR a main solo desde dev".
+- Al mergear un PR en `dev`, `.github/workflows/borrar-ramas-mezcladas.yml` borra su rama en GitHub (nunca `dev`, `main` ni `gh-pages`). En local: `git fetch --prune` y `git branch -d <rama>`.
 - Detalles de configuración de GitHub Pages en el [README](../README.md#despliegue) y en [`CLAUDE.md`](../CLAUDE.md).
