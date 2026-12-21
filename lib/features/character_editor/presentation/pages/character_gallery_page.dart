@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/character.dart';
 import '../bloc/character_editor_bloc.dart';
@@ -176,7 +177,7 @@ class _GalleryView extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
+            onPressed: UiFeedback.wrap(() => Navigator.pop(dialogContext)),
             child: Text(l10n.tr('cancel'),
                 style: const TextStyle(color: Colors.white70)),
           ),
@@ -187,10 +188,10 @@ class _GalleryView extends StatelessWidget {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
-            onPressed: () {
+            onPressed: UiFeedback.wrap(() {
               bloc.add(DeleteCharacterById(character.id));
               Navigator.pop(dialogContext);
-            },
+            }),
             child: Text(l10n.tr('delete'),
                 style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
@@ -220,7 +221,7 @@ class _CharacterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onEdit,
+      onTap: UiFeedback.wrap(onEdit),
       child: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
@@ -407,7 +408,7 @@ class _PlayCardButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
+          onTap: UiFeedback.wrap(onTap),
           child: SizedBox(
             height: 34,
             width: double.infinity,
@@ -456,7 +457,7 @@ class _ActionChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
+          onTap: UiFeedback.wrap(onTap),
           child: Container(
             width: 40,
             height: 34,
@@ -485,7 +486,7 @@ class _CircleIconButton extends StatelessWidget {
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onTap,
+        onTap: UiFeedback.wrap(onTap),
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Icon(icon, color: Colors.white, size: 22),
@@ -518,7 +519,7 @@ class _NewButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
+          onTap: UiFeedback.wrap(onTap),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Row(
@@ -556,7 +557,7 @@ class _PresetsButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
+        onTap: UiFeedback.wrap(onTap),
         child: Container(
           height: 54,
           decoration: BoxDecoration(
@@ -617,7 +618,7 @@ class _EmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
-              onPressed: onCreateTap,
+              onPressed: UiFeedback.wrap(onCreateTap),
               icon: const Icon(Icons.add),
               label: Text(context.l10n.tr('create_character')),
               style: ElevatedButton.styleFrom(

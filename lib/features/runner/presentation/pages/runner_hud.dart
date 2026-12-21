@@ -236,7 +236,7 @@ class _SquareChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: UiFeedback.wrap(onTap),
       child: Container(
         width: 40,
         height: 40,
@@ -480,7 +480,8 @@ class _TrackProgressBar extends StatelessWidget {
   }
 }
 
-/// Dock inferior con el estado de los power-ups: escudo, imán y embestida.
+/// Tacómetro (dock lateral) con el estado de los comodines: escudo, imán y
+/// turbo/embestida. Cada casillero es un [PowerupSlot].
 class _PowerupDock extends StatelessWidget {
   final BrixRunGame game;
   const _PowerupDock({required this.game});
@@ -511,84 +512,30 @@ class _PowerupDock extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _PowerSlot(
-            emoji: '🛡️',
-            color: const Color(0xFF2E9BFF),
+          PowerupSlot(
+            type: PowerupType.shield,
             active: g.hasShield,
             label: shieldLabel,
+            pickups: g.pickupsOf(PowerupType.shield),
           ),
           const SizedBox(height: 12),
-          _PowerSlot(
-            emoji: '🧲',
-            color: const Color(0xFFFF6B35),
+          PowerupSlot(
+            type: PowerupType.magnet,
             active: g.magnetActive,
             label: g.magnetActive ? '${g.magnetTimeLeft.ceil()}s' : '—',
+            pickups: g.pickupsOf(PowerupType.magnet),
           ),
           const SizedBox(height: 12),
-          _PowerSlot(
-            emoji: '⚡',
-            color: const Color(0xFFB266FF),
+          PowerupSlot(
+            type: PowerupType.boost,
             active: inBossFight ? g.dashCharge > 0 : g.boostActive,
             label: inBossFight
                 ? '${(g.dashCharge * 100).round()}%'
                 : (g.boostActive ? '${g.boostTimeLeft.ceil()}s' : '—'),
+            pickups: g.pickupsOf(PowerupType.boost),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _PowerSlot extends StatelessWidget {
-  final String emoji;
-  final Color color;
-  final bool active;
-  final String label;
-
-  const _PowerSlot({
-    required this.emoji,
-    required this.color,
-    required this.active,
-    required this.label,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 42,
-          height: 42,
-          decoration: BoxDecoration(
-            color: active ? color : Colors.white.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(13),
-            boxShadow: active
-                ? [
-                    BoxShadow(
-                      color: color.withValues(alpha: 0.5),
-                      blurRadius: 8,
-                    ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: Opacity(
-              opacity: active ? 1.0 : 0.35,
-              child: Text(emoji, style: const TextStyle(fontSize: 19)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 3),
-        Text(
-          label,
-          style: TextStyle(
-            color: active ? Colors.white : Colors.white38,
-            fontWeight: FontWeight.w800,
-            fontSize: 10,
-          ),
-        ),
-      ],
     );
   }
 }

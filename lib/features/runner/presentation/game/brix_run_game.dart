@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui' show Canvas;
 
+import 'package:flame/components.dart' show HasGameReference;
 import 'package:flame/game.dart';
 import 'package:flame/input.dart';
 import 'package:flutter/foundation.dart';
@@ -24,6 +25,7 @@ import 'components/scenery_component.dart';
 import 'components/score_popup_component.dart';
 import 'components/tutorial_hint_component.dart';
 import 'hud_data.dart';
+import 'tutorial_step.dart';
 
 part 'systems/boss_fight_controller.dart';
 part 'systems/spawn_system.dart';
@@ -35,6 +37,19 @@ enum RunnerZone { inicio, nucleo, caos }
 /// Fases de la partida: carrera normal → entrada del jefe → pelea →
 /// animación de derrota del jefe → victoria.
 enum GamePhase { running, bossIntro, bossFight, bossDefeated, victory }
+
+/// Componente que vive en **tiempo real**: ignora la [BrixRunGame.timeScale]
+/// con la que el tutorial frena y congela el mundo.
+///
+/// Lo usan el corredor y las ayudas del tutorial. El corredor tiene que poder
+/// saltar, agacharse y cambiar de carril con el mundo congelado (es justo lo
+/// que se le pide), y terminar el salto o el agachado que ya llevaba: si
+/// también se congelara, un niño que se agacha en el paso de saltar quedaría
+/// atascado agachado para siempre, sin poder saltar.
+mixin RealTimeComponent on HasGameReference<BrixRunGame> {
+  @override
+  void updateTree(double dt) => super.updateTree(game.realDt);
+}
 
 class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   final CharacterAppearance appearance;
@@ -138,6 +153,16 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   static const double _boostSpeedBonus = 230.0;
   static const double _powerupSpawnInterval = 12.0;
 
+  /// Comodines recogidos en esta carrera, por tipo (índice = `type.index`).
+  /// El casillero del tacómetro da un rebote cada vez que el suyo sube.
+  final List<int> _pickups = List.filled(PowerupType.values.length, 0);
+
+  /// Suma de [_pickups], mantenida al recoger para no recorrerla cada frame.
+  int _totalPickups = 0;
+
+  /// Cuántos comodines de [type] se han recogido en esta carrera.
+  int pickupsOf(PowerupType type) => _pickups[type.index];
+
   bool get hasShield => _heroShieldActive || shieldPowerupActive;
 
   /// Segundos restantes del escudo de power-up (0 si no está activo).
@@ -192,19 +217,43 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   final List<BossAttackComponent> activeBossAttacks = [];
 
   // ── Tutorial guiado ─────────────────────────────────────────────────────────
-  // Secuencia scripted al inicio de las pistas gratis: 4 obstáculos "de frente",
-  // uno por control (izquierda, derecha, saltar, agacharse), cada uno con su
-  // flecha. Fuerza la acción y nunca es letal (ver CollisionSystem).
+  // Secuencia scripted al inicio de las pistas gratis: obstáculos "de frente",
+  // uno por control (izquierda, derecha, saltar, agacharse; ver
+  // TutorialStep.sequence), cada uno con su ayuda visual. Nunca es letal (ver
+  // CollisionSystem) y espera el gesto con la pausa enseñable (TutorialPacing).
   bool _tutorialActive = false;
   int _tutorialStep = 0;
   bool _tutorialStepSpawned = false;
+
+  /// El paso en curso ya se superó (sus obstáculos cruzaron al corredor) y se
+  /// celebró; solo falta que salgan de escena para pasar al siguiente.
+  bool _tutorialStepCleared = false;
   double _tutorialGap = 0;
   final List<ObstacleComponent> _tutorialObstacles = [];
   TutorialHintComponent? _tutorialHint;
 
-  static const int _tutorialStepCount = 4;
   static const double _tutorialStartDelay = 1.0; // respiro antes del 1.er paso
   static const double _tutorialStepGap = 0.7; // pausa entre pasos
+
+  /// Si el tutorial guiado sigue en curso en esta carrera.
+  bool get tutorialActive => _tutorialActive;
+
+  /// Paso del tutorial en curso (índice en [TutorialStep.sequence]).
+  int get tutorialStepIndex => _tutorialStep;
+
+  // ── Escala de tiempo ────────────────────────────────────────────────────────
+
+  /// Escala de tiempo de la simulación en este frame: 1 = normal, 0 = mundo
+  /// congelado. Solo la baja la pausa enseñable del tutorial (ver
+  /// [TutorialPacing]); fuera del tutorial vale siempre 1.
+  double get timeScale => _timeScale;
+  double _timeScale = 1.0;
+
+  /// `dt` real del frame en curso (ya limitado por [maxFrameDt]) SIN aplicar
+  /// [timeScale]. Lo usan los [RealTimeComponent], que siguen vivos aunque el
+  /// mundo esté congelado.
+  double get realDt => _realDt;
+  double _realDt = 0;
 
   // ── Screen shake ────────────────────────────────────────────────────────────
   double _shakeTimer = 0;
@@ -352,6 +401,12 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   @override
   void update(double dt) {
     dt = min(dt, maxFrameDt);
+    _realDt = dt;
+    // Pausa enseñable: con el tutorial esperando un gesto el mundo frena hasta
+    // congelarse. Todo el frame corre con el dt escalado salvo los
+    // RealTimeComponent (corredor y ayudas), que leen [realDt].
+    _timeScale = _tutorialActive ? _tutorial.beginFrame() : 1.0;
+    dt *= _timeScale;
     super.update(dt);
     if (_shakeTimer > 0) _shakeTimer -= dt;
     if (!isAlive) return;
@@ -445,6 +500,7 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
       dashChargePercent: (dashCharge * 100).round(),
       bossHearts: bossHearts,
       trackPermille: (trackProgress * 1000).round(),
+      powerupPickups: _totalPickups,
     );
   }
 
@@ -583,6 +639,8 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   }
 
   void activatePowerup(PowerupType type) {
+    _pickups[type.index]++;
+    _totalPickups++;
     switch (type) {
       case PowerupType.shield:
         shieldPowerupActive = true;
@@ -595,11 +653,6 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
         // Estallido de succión naranja sobre el jugador + sacudida breve.
         add(MagnetPickupEffect(center: playerCenter));
         shake(magnitude: 5, duration: 0.2);
-        add(ScorePopupComponent(
-          '🧲 ${L10n.t('powerup_magnet')}',
-          spawnPosition: Vector2(playerX, playerY - 30),
-          color: const Color(0xFFFF6B35),
-        ));
       case PowerupType.boost:
         boostActive = true;
         _boostTimer = _boostDuration;
@@ -607,13 +660,25 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
         // Ráfaga de velocidad: líneas cinéticas en el jugador + sacudida.
         _player.dash();
         shake(magnitude: 6, duration: 0.25);
-        add(ScorePopupComponent(
-          '⚡ ${L10n.t('powerup_boost')}',
-          spawnPosition: Vector2(playerX, playerY - 30),
-          color: const Color(0xFFB266FF),
-        ));
     }
+    _announcePowerup(type);
     _publishHud();
+  }
+
+  /// Aviso flotante al recoger un comodín ("🛡️ ¡ESCUDO!"), con el emoji y el
+  /// color de su casillero del tacómetro: confirma al niño que tomarlo fue
+  /// bueno y le dice qué ganó.
+  void _announcePowerup(PowerupType type) {
+    final nameKey = switch (type) {
+      PowerupType.shield => 'powerup_shield',
+      PowerupType.magnet => 'powerup_magnet',
+      PowerupType.boost => 'powerup_boost',
+    };
+    add(ScorePopupComponent(
+      '${type.emoji} ${L10n.t(nameKey)}',
+      spawnPosition: Vector2(playerX, playerY - 30),
+      color: type.color,
+    ));
   }
 
   void evadedObstacle() {
@@ -640,9 +705,9 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
       add(ShieldBreakEffect(center: playerCenter));
       shake(magnitude: 9, duration: 0.32);
       add(ScorePopupComponent(
-        '🛡️ ${L10n.t('shield_block')}',
+        '${PowerupType.shield.emoji} ${L10n.t('shield_block')}',
         spawnPosition: Vector2(playerX, playerY - 30),
-        color: const Color(0xFF00AAFF),
+        color: PowerupType.shield.color,
       ));
       AudioService.instance.playHit();
       onHit?.call();
@@ -773,6 +838,8 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
     _magnetTimer = 0;
     _shieldTimer = 0;
     _boostTimer = 0;
+    _pickups.fillRange(0, _pickups.length, 0);
+    _totalPickups = 0;
     isAlive = true;
     continuesUsed = 0;
     awaitingContinue = false;
@@ -794,6 +861,7 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
     children.whereType<BossAttackComponent>().toList().forEach((c) => c.removeFromParent());
     _spawn.seedScenery();
     _tutorial.reset();
+    _timeScale = 1.0;
 
     _player.removeFromParent();
     _player = PlayerComponent(appearance: appearance, initialLane: 1);

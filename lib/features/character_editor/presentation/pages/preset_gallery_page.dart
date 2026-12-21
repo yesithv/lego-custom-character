@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../domain/entities/preset_characters.dart';
 import '../widgets/character_preview.dart';
@@ -20,7 +21,7 @@ class PresetGalleryPage extends StatelessWidget {
         backgroundColor: const Color(0xFFFFD700),
         leading: BackButton(
           color: Colors.black87,
-          onPressed: () => context.goNamed('gallery'),
+          onPressed: UiFeedback.wrap(() => context.goNamed('gallery')),
         ),
         title: Text(
           context.l10n.tr('preset_characters'),
@@ -109,7 +110,7 @@ class _PresetCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => context.goNamed('editor-new', extra: preset),
+      onTap: UiFeedback.wrap(() => context.goNamed('editor-new', extra: preset)),
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,

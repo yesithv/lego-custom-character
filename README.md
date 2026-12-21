@@ -332,8 +332,12 @@ La web es un **escaparate**, no el producto: sirve para mostrar el juego sin
 instalar nada, y ahí las compras son simuladas.
 
 - Workflow: [`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml)
-- El **build** corre en `main`, en ramas feature listadas y en Pull Requests.
-- El **deploy** ocurre **solo** en push a `main`, usando [`peaceiris/actions-gh-pages@v4`](https://github.com/peaceiris/actions-gh-pages) → rama `gh-pages`.
-- URL publicada: https://yesithv.github.io/lego-custom-character/
+- Flujo: rama de cambio (`fix-…` / `feat-…`) → PR a **`dev`** → PR de `dev` a **`main`**.
+- El **build** (con análisis y pruebas) corre en push a `main`/`dev` y en Pull Requests hacia ellas.
+- El **deploy** usa [`peaceiris/actions-gh-pages@v4`](https://github.com/peaceiris/actions-gh-pages) → rama `gh-pages`:
+  - push a `dev` → sitio de **pruebas**: https://yesithv.github.io/lego-custom-character/dev/
+  - push a `main` → sitio **principal**: https://yesithv.github.io/lego-custom-character/ (conserva `dev/`)
+- Los PR hacia `main` solo se aceptan desde `dev` (check **"PR a main solo desde dev"**).
 
 > **Configuración única en GitHub:** Settings → Pages → Source → **Deploy from a branch** → rama `gh-pages`, carpeta `/ (root)`.
+> Para que el check bloquee el merge: Settings → Branches → regla de `main` → marcar **"PR a main solo desde dev"** como obligatorio.

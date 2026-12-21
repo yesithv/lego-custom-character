@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/widgets/game_snackbar.dart';
 import '../../../analytics/domain/analytics_service.dart';
 import '../../../analytics/domain/entities/analytics_event.dart';
@@ -133,7 +134,7 @@ class _GemStorePageState extends State<GemStorePage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: UiFeedback.wrap(() => Navigator.pop(context, false)),
             child: Text(context.l10n.tr('cancel')),
           ),
           ElevatedButton(
@@ -143,7 +144,7 @@ class _GemStorePageState extends State<GemStorePage> {
               shape:
                   RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: UiFeedback.wrap(() => Navigator.pop(context, true)),
             child: Text(context.l10n.tr('redeem_action'),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
@@ -176,7 +177,10 @@ class _GemStorePageState extends State<GemStorePage> {
         action: SnackBarAction(
           label: context.l10n.tr('get_more_gems'),
           textColor: const Color(0xFFFFD700),
-          onPressed: _goToStore,
+          onPressed: () {
+            UiFeedback.tap();
+            _goToStore();
+          },
         ),
       ),
     );
@@ -279,7 +283,7 @@ class _GetMoreGemsCard extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
+        onTap: UiFeedback.wrap(onTap),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
           decoration: BoxDecoration(
@@ -421,7 +425,7 @@ class _GemProductCard extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               ),
-              onPressed: (busy || !affordable) ? null : onRedeem,
+              onPressed: UiFeedback.wrap((busy || !affordable) ? null : onRedeem),
               child: Text(
                 '💎 ${product.gemPrice}',
                 style:

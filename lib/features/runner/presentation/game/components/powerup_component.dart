@@ -4,23 +4,36 @@ import 'package:flame/components.dart';
 import 'package:flutter/material.dart' hide Image;
 
 import '../brix_run_game.dart';
+import 'powerup_badge.dart';
 
-enum PowerupType { shield, magnet, boost }
+export 'powerup_badge.dart' show PowerupType, PowerupIdentity;
 
-class PowerupComponent extends PositionComponent with HasGameReference<BrixRunGame> {
+/// Comodín que avanza por la pista hacia el corredor.
+///
+/// Se dibuja con [PowerupBadgePainter], el mismo badge que el casillero del
+/// tacómetro: al llegar a la altura del corredor mide lo mismo que ese
+/// casillero, así que el niño reconoce en la pista lo que luego se enciende en
+/// el HUD. Solo añade el vaivén de flotación.
+class PowerupComponent extends PositionComponent
+    with HasGameReference<BrixRunGame> {
   final int lane;
   final PowerupType type;
 
-  double _depth = 0.0;
+  double _depth;
   bool collected = false;
   double _age = 0.0;
 
-  static const _baseRadius = 20.0;
-
   double get depth => _depth;
 
-  PowerupComponent({required this.lane, required this.type})
-      : super(size: Vector2(_baseRadius * 2, _baseRadius * 2), priority: 4);
+  PowerupComponent({
+    required this.lane,
+    required this.type,
+    double initialDepth = 0.0,
+  })  : _depth = initialDepth,
+        super(
+          size: Vector2.all(PowerupBadgePainter.designSize),
+          priority: 4,
+        );
 
   @override
   void onMount() {
@@ -45,70 +58,18 @@ class PowerupComponent extends PositionComponent with HasGameReference<BrixRunGa
   void _syncTransform() {
     final s = game.perspectiveScale(_depth);
     final groundPos = game.perspectivePos(lane, _depth);
-    final r = _baseRadius * s;
-    size = Vector2(r * 2, r * 2);
+    final side = PowerupBadgePainter.designSize * s;
+    size.setValues(side, side);
     final bob = sin(_age * 3.5) * 7.0 * s;
-    position = Vector2(
-      groundPos.x - r,
-      groundPos.y - r * 2.6 - bob,
+    position.setValues(
+      groundPos.x - side / 2,
+      groundPos.y - side * 1.3 - bob,
     );
     priority = (200 * _depth).floor() + 4;
   }
 
   @override
   void render(Canvas canvas) {
-    final r = size.x / 2;
-    final pulse = 0.60 + 0.40 * sin(_age * 4.0);
-    final Color color;
-    final String icon;
-
-    switch (type) {
-      case PowerupType.shield:
-        color = const Color(0xFF00AAFF);
-        icon = '🛡';
-      case PowerupType.magnet:
-        color = const Color(0xFFFF6B35);
-        icon = '🧲';
-      case PowerupType.boost:
-        color = const Color(0xFFB266FF);
-        icon = '⚡';
-    }
-
-    // Outer glow ring
-    canvas.drawCircle(
-      Offset(r, r),
-      r + 7 * pulse,
-      Paint()..color = color.withValues(alpha: 0.22 * pulse),
-    );
-
-    // Body
-    canvas.drawCircle(Offset(r, r), r, Paint()..color = color);
-
-    // Inner shine
-    canvas.drawCircle(
-      Offset(r - r * 0.22, r - r * 0.22),
-      r * 0.38,
-      Paint()..color = Colors.white.withValues(alpha: 0.32),
-    );
-
-    // Border
-    canvas.drawCircle(
-      Offset(r, r),
-      r,
-      Paint()
-        ..color = Colors.white.withValues(alpha: 0.52)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = max(1.5, r * 0.12),
-    );
-
-    // Emoji icon — only draw when large enough to be readable
-    if (r > 10) {
-      final fontSize = (r * 0.95).clamp(8.0, 22.0);
-      final tp = TextPainter(
-        text: TextSpan(text: icon, style: TextStyle(fontSize: fontSize)),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(canvas, Offset(r - tp.width / 2, r - tp.height / 2));
-    }
+    PowerupBadgePainter.paintBadge(canvas, type, side: size.x);
   }
 }

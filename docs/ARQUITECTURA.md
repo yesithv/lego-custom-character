@@ -92,13 +92,16 @@ El BLoC recibe los usecases por constructor (no accede a repositorios directamen
 | `di/storage_bootstrap.dart` | `openStorage`: abre las cajas con recuperación (ver [Arranque y errores](#arranque-y-errores)). |
 | `router/app_router.dart` | Configuración de `go_router` (rutas y redirecciones, reglas en `AppRouter.redirectFor`). |
 | `theme/app_theme.dart` | Temas claro/oscuro. Colores marca: amarillo Brix `#FFD700`, azul Brix `#0055A5`. Fuente `Nunito`. |
-| `services/audio_service.dart` | Singleton de audio con un `AudioPlayer` por efecto. |
+| `services/audio_service.dart` | Singleton de audio: pools de efectos precargados y música en bucle (atenuable), tras las interfaces `SfxPlayer` / `MusicPlayer`. |
+| `services/ui_feedback.dart` | `UiFeedback`: el clic + vibración de **todos** los botones (ver [DESARROLLO](DESARROLLO.md#respuesta-al-pulsar-clic--efecto)). |
+| `widgets/pressable.dart` | `Pressable`: convierte un control hecho a mano en «botón de pieza» (se hunde, rebota y suena). |
 | `l10n/` | Internacionalización a mano: `AppLocalizations`/`L10n`, tablas de traducción (`app_strings.dart`, `app_strings_extra.dart`). Ver [Internacionalización (i18n)](#internacionalización-i18n). |
 | `orientation/portrait_lock.dart` | Bloqueo de orientación vertical (nativo con `SystemChrome`; en web, `PortraitGate`). |
 | `test_mode/test_mode.dart` | Interruptor global del modo de prueba (inerte en release salvo `--dart-define=BRIX_TESTMODE=true`). |
 | `error/failures.dart` | Tipos de fallo para el manejo de errores. |
 | `error/error_reporting.dart` | Manejadores globales de errores (`FlutterError.onError`, `PlatformDispatcher.onError`); solo log local. |
 | `error/startup_error_app.dart` | Pantalla de Reintentar / Restablecer si los datos locales no se leen al arrancar. |
+| `widgets/app_text_field.dart` | `AppTextField`: campo de texto estándar. Cierra el teclado al tocar fuera, con "Listo" o con su botón ✓. Usarlo siempre en lugar de `TextField`. |
 
 ---
 
@@ -240,14 +243,18 @@ El corazón del runner es `lib/features/runner/presentation/game/brix_run_game.d
   `game/systems/`, declarados como `part` de la misma librería para operar sobre
   el estado del juego vía una referencia sin ampliar la API pública):
   `BossFightController` (máquina de fases del jefe), `SpawnSystem` (fábrica de
-  spawnables), `TutorialDirector` (secuencia guiada) y `CollisionSystem`
+  spawnables), `TutorialDirector` (secuencia guiada con **pausa enseñable**:
+  si el jugador no hace el gesto, el mundo frena hasta congelarse delante del
+  obstáculo y lo espera; las reglas puras viven en `game/tutorial_step.dart`)
+  y `CollisionSystem`
   (colisiones por profundidad). El estado que lee el HUD se publica como
   instantánea discreta (`hud_data.dart` → `ValueNotifier<HudData>`), así el HUD
   se reconstruye solo cuando algo cambia, no cada frame.
 - **HUD y overlays del runner** viven en archivos `part` propios
   (`runner_hud.dart`, `runner_overlays.dart`); `runner_page.dart` queda como
   orquestador delgado.
-- **Componentes** (`game/components/`): `PlayerComponent`, `ObstacleComponent`, `CoinComponent`, `PowerupComponent`, `BackgroundComponent`, `SceneryComponent` (escenografía lateral), `ScorePopupComponent`, `BossComponent` y `BossAttackComponent` (con sus `boss_painters`). Cada uno es un `Component`/`PositionComponent` de Flame que se dibuja por código.
+- **Componentes** (`game/components/`): `PlayerComponent`, `ObstacleComponent`, `CoinComponent`, `PowerupComponent`, `BackgroundComponent`, `SceneryComponent` (escenografía lateral), `ScorePopupComponent`, `TutorialHintComponent` (ayuda del tutorial: fantasma del corredor que enseña a saltar/agacharse y dedo que enseña el swipe), `BossComponent` y `BossAttackComponent` (con sus `boss_painters`). Cada uno es un `Component`/`PositionComponent` de Flame que se dibuja por código.
+- **Comodines con una sola fuente de verdad** (`game/components/powerup_badge.dart`): `PowerupType`, su identidad (`PowerupIdentity`: color + emoji) y `PowerupBadgePainter`, el único código que pinta un comodín. Lo comparten Flame (`PowerupComponent.render`) y Flutter (`widgets/powerup_slot.dart`, el casillero del tacómetro), así que la pista y el HUD son idénticos por construcción.
 - **Máquina de fases** (`GamePhase`): `running → bossIntro → bossFight → bossDefeated → victory`, gestionada en `_updateBossPhase(dt)`. Durante la pelea se dejan de generar obstáculos/monedas/power-ups, pero la escenografía sigue avanzando.
 - **Overlays de Flame** para el HUD (`hud`), la pantalla de fin de partida (`gameOver`) y la de victoria (`victory`), gestionados con `overlays.add/remove`.
 - **Colisiones manuales por profundidad**: no se usa el sistema de hitboxes de Flame; en su lugar `_checkDepthCollisions()` (obstáculos/monedas/power-ups) y `_checkBossAttacks()` (ataques del jefe) comparan `depth` y `lane`, lo que encaja con la perspectiva pseudo-3D.

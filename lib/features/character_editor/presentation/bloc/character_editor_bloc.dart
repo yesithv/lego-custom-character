@@ -50,7 +50,7 @@ class CharacterEditorBloc
         id: _uuid.v4(),
         name: '',
         type: CharacterType.hero,
-        appearance: const CharacterAppearance(),
+        appearance: CharacterAppearance.newCharacter,
         createdAt: now,
         updatedAt: now,
       ),

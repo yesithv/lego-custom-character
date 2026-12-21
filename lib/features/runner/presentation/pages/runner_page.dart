@@ -11,6 +11,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/orientation/portrait_lock.dart';
 import '../../../../core/services/audio_service.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../analytics/domain/analytics_service.dart';
 import '../../../analytics/domain/entities/analytics_event.dart';
 import '../../../character_editor/domain/entities/character.dart';
@@ -35,8 +36,10 @@ import '../../data/tutorial_prefs.dart';
 import '../../domain/entities/continue_cost.dart';
 import '../../domain/entities/world_config.dart';
 import '../game/brix_run_game.dart';
+import '../game/components/powerup_badge.dart';
 import '../game/hud_data.dart';
 import '../input/swipe_detector.dart';
+import '../widgets/powerup_slot.dart';
 import 'world_selection_page.dart';
 
 part 'runner_hud.dart';

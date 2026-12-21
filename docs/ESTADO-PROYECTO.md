@@ -4,7 +4,16 @@
 > **decisiones firmes**, lo **construido** y lo **pendiente**. Mantenerlo al día
 > al cerrar cada bloque de trabajo.
 
-_Última actualización: rama `claude/flutter-hello-world-6u87go`: **correcciones
+_Última actualización: rama `fix-hide-keyboard`: **el teclado ya no se queda
+abierto** tras escribir el nombre del personaje (probado en móvil, nativo y web).
+Nuevo `AppTextField` (`core/widgets/app_text_field.dart`): se cierra al tocar
+fuera —con un solo toque, que además activa lo tocado—, con "Listo" o con su
+botón ✓; tampoco reaparece al cerrar los diálogos de piezas del editor. Es la
+única entrada de texto de la app y la convención es usarlo siempre en lugar de
+`TextField`. Antes: rama `fix-music`: **sonido de la ruleta y clic de
+botones** (ruleta que frena con música de feria, clacs sincronizados y fanfarria;
+clic + vibración en todos los botones y efecto de pulsación en el editor). Antes:
+rama `claude/flutter-hello-world-6u87go`: **correcciones
 de la auditoría integral** (`RUN_FOR_WIN_AUDIT.md` / `RUN_FOR_WIN_TEST_MATRIX.md`,
 en la raíz). Grupos A–E y G: carrera congelada al reiniciar, saltos inflados,
 racha por días de calendario, importes negativos, pago de continuación, WalletBloc
@@ -197,8 +206,16 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
   progreso de la derecha; los metros se ven en el resumen final.
 - **Atajo del modo de prueba endurecido**: hay que mantener pulsado el título
   10 s (antes 500 ms), sin pista visual.
-- **Icono propio** generado por código (`tool/gen_icon.dart`): clásico en 5
-  densidades + adaptativo (Android 8+) + 512² para la ficha; splash azul Brix.
+- **Icono propio** generado por código (`tool/gen_icon.dart`, arte en
+  `tool/app_icon_art.dart`): **mosaico cuadrado azul Brix con el busto del
+  personaje por defecto del editor** (`CharacterAppearance.newCharacter`).
+  Clásico en 5 densidades + adaptativo (Android 8+) + 512² para la ficha; splash
+  azul Brix. En Android 8+ la forma la recorta el launcher (círculo en Pixel,
+  squircle en Samsung), así que el fondo adaptativo es **transparente** y el
+  mosaico va entero dentro de la zona segura (66 dp): se ve cuadrado en
+  cualquier teléfono, algo más pequeño que los iconos redondos vecinos.
+  Simulación en `docs/publicacion/icono-preview.png`. Si cambia el personaje por
+  defecto, regenerar; `test/app_icon_test.dart` valida los PNG empaquetados.
 
 ### Música por mundo
 - **2 pistas por mundo en `.mp3`** (16 en total), elegibles antes de correr:
@@ -207,6 +224,18 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
   (`AudioService.playMusic`). Se migró de `.wav` sintetizados a `.mp3` generados
   con **Suno** + REAPER. **Flujo de producción, ajustes de exportación y los
   prompts (v1 en uso + v2 guardados) en `docs/MUSICA.md`.**
+
+### Sonido de la ruleta y clic de botones
+- **Ruleta diaria con sonido y frenado real**: sale disparada y frena poco a
+  poco; zumbido de arranque, música de feria en bucle que se apaga al frenar,
+  «clac» sincronizado con cada separación que pasa bajo el puntero (cada vez
+  más espaciado) y fanfarria al parar. Detalle en `docs/JUGABILIDAD.md`.
+- **Clic + vibración en todos los botones** vía `UiFeedback`; en el editor de
+  personaje (chips, colores, pestañas, capa, guardar) además el efecto de
+  hundirse y rebotar (`Pressable`). Convención en `docs/DESARROLLO.md` (Audio).
+- Sonidos **sintetizados** con `tool/gen_ui_sfx.py` (sin muestras de terceros).
+- Quedan fuera a propósito: la pantalla de error de arranque y la de analítica
+  de depuración.
 
 ### Pulido de juego (calidad, no monetización)
 - Atajo **"▶ Jugar"** en galería + **"Guardar y jugar"** (icono bandera) en el
@@ -223,6 +252,13 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
   `playerBaseY`, así que los obstáculos golpean en la nueva posición del corredor
   sin tocar la lógica de colisión. Cubierto por `test/player_position_test.dart`.
   Ver `docs/JUGABILIDAD.md`.
+- **Comodines reconocibles** (escudo, imán y rayo): en pruebas en el móvil los
+  niños no sabían si debían tomarlos. Ahora se ven en la pista **idénticos** a
+  su casillero del tacómetro: un único `PowerupBadgePainter` con la identidad
+  (color + emoji) en un solo sitio. Antes la pista pintaba círculos con otro
+  azul, un 🛡 sin emoji de color y nada de emoji de lejos. Al recogerlos sale un
+  aviso localizado (`🛡️ ¡ESCUDO!`, etc.) y su casillero rebota. Ver
+  `docs/JUGABILIDAD.md` y `test/powerup_visual_test.dart`.
 - **Orientación vertical forzada** (`core/orientation/portrait_lock.dart`): en
   nativo se bloquea con `SystemChrome` + el manifest de Android; en web la PWA
   la declara en `manifest.json` e `index.html` intenta
@@ -237,7 +273,8 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
 ### Para lanzar el MVP v1 (bloqueadores, ninguno es código de la app)
 - ~~**Icono y splash propios**~~ → **hecho**: icono generado por código
   (`tool/gen_icon.dart`, 5 densidades + adaptativo + 512² para la ficha) y splash
-  azul Brix. Habrá que regenerarlo si se rediseña el _trade dress_.
+  azul Brix. Muestra el personaje por defecto (piel media, pelo que tapa el
+  stud); habrá que regenerarlo si se rediseña el _trade dress_.
 - **Productos IAP dados de alta** en Play Console con los IDs del catálogo
   (los 6: `bundle_starter`, `vip_monthly`, `vip_yearly`, `gems_small`,
   `gems_medium`, `gems_large`).

@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'music_player.dart';
 import 'sfx_player.dart';
 
 class AudioService {
@@ -29,7 +29,9 @@ class AudioService {
   ///
   /// Más allá de lo que el sonido pide, un reproductor de más solo es memoria
   /// nativa ocupada: las monedas sí llegan en ráfaga con el imán, pero el cofre
-  /// y la ruleta no se solapan nunca consigo mismos.
+  /// y el arranque de la ruleta no se solapan nunca consigo mismos. El clic de
+  /// los botones y el tic de la ruleta pueden pisarse (toques rápidos, rueda
+  /// lanzada), así que llevan dos copias.
   static const Map<String, int> _sfx = {
     'coin.wav': 4,
     'jump.wav': 2,
@@ -37,7 +39,10 @@ class AudioService {
     'hit.wav': 2,
     'powerup.wav': 2,
     'unlock.wav': 2,
+    'click.wav': 2,
+    'roulette_tick.wav': 2,
     'roulette_spin.wav': 1,
+    'roulette_win.wav': 1,
     'chest_open.wav': 1,
   };
 
@@ -53,15 +58,48 @@ class AudioService {
   @visibleForTesting
   SfxPlayer Function() sfxPlayerFactory = AudioplayersSfxPlayer.new;
 
+  /// Fábrica del reproductor de música, sustituible en tests igual que
+  /// [sfxPlayerFactory].
+  @visibleForTesting
+  MusicPlayer Function() musicPlayerFactory = AudioplayersMusicPlayer.new;
+
   // Dedicated looping player for background music
-  AudioPlayer? _musicPlayer;
+  MusicPlayer? _musicPlayer;
   String? _currentMusicAsset;
+
+  /// Atenuación de la pista actual (0..1) sobre su volumen normal. La ruleta
+  /// la baja a medida que la rueda frena; cada pista nueva arranca a 1.
+  double _musicVolumeScale = 1.0;
+
+  /// Volumen que debe tener la música ahora mismo.
+  double get _effectiveMusicVolume =>
+      musicMuted ? 0.0 : _musicVolume * _musicVolumeScale;
 
   /// Alterna el silencio de la música de fondo (no afecta a los efectos).
   void toggleMusicMute() {
     musicMuted = !musicMuted;
     // Silencia/reactiva la música de fondo en caliente sin cortar la pista
-    _musicPlayer?.setVolume(musicMuted ? 0.0 : _musicVolume);
+    _applyMusicVolume();
+  }
+
+  /// Atenúa la música que suena a [scale] (0..1) de su volumen normal, sin
+  /// cortarla. Respeta el silencio de música: silenciada sigue a 0.
+  ///
+  /// Repetir la misma atenuación no hace nada, así que se puede llamar en
+  /// cada frame sin inundar el canal de plataforma.
+  void setMusicVolumeScale(double scale) {
+    final clamped = scale.clamp(0.0, 1.0).toDouble();
+    if (clamped == _musicVolumeScale) return;
+    _musicVolumeScale = clamped;
+    _applyMusicVolume();
+  }
+
+  void _applyMusicVolume() {
+    final player = _musicPlayer;
+    if (player == null) return;
+    unawaited(
+      player.setVolume(_effectiveMusicVolume).catchError((Object _) {}),
+    );
   }
 
   /// Deja todos los efectos **listos para sonar sin latencia**.
@@ -70,9 +108,9 @@ class AudioService {
   /// se van armando de fondo. Es idempotente y traga cualquier fallo (un efecto
   /// que no se pueda preparar se preparará al usarse).
   ///
-  /// Los pools se arman **uno detrás de otro, no todos a la vez**: son 16
-  /// reproductores nativos y lanzarlos en paralelo concentraría el trabajo en
-  /// un par de frames del menú. En serie se reparte solo.
+  /// Los pools se arman **uno detrás de otro, no todos a la vez**: son una
+  /// veintena de reproductores nativos y lanzarlos en paralelo concentraría el
+  /// trabajo en un par de frames del menú. En serie se reparte solo.
   Future<void> preload() async {
     if (muteAll) return;
     for (final name in _sfx.keys) {
@@ -107,11 +145,26 @@ class AudioService {
   void playHit() => _play('hit.wav');
   void playPowerup() => _play('powerup.wav');
   void playUnlock() => _play('unlock.wav');
-  void playRouletteSpin() => _play('roulette_spin.wav');
   void playChestOpen() => _play('chest_open.wav');
+
+  /// «Toc» de pieza al pulsar un botón de la interfaz. Úsese a través de
+  /// `UiFeedback`, que lo acompaña de la vibración háptica.
+  void playClick() => _play('click.wav');
+
+  /// Zumbido de arranque al lanzar la ruleta.
+  void playRouletteSpin() => _play('roulette_spin.wav');
+
+  /// «Clac» de la lengüeta de la ruleta al pasar por una clavija.
+  void playRouletteTick() => _play('roulette_tick.wav');
+
+  /// Fanfarria corta cuando la ruleta se detiene en el premio.
+  void playRouletteWin() => _play('roulette_win.wav');
 
   /// Sonido al atrapar el escudo: tono enérgico de power-up.
   void playShield() => _play('powerup.wav');
+
+  /// Refuerzo al superar un paso del tutorial guiado: el tono de logro.
+  void playTutorialSuccess() => _play('unlock.wav');
 
   /// Sonido al atrapar el imán: chispa magnética + destello de moneda para
   /// anticipar la lluvia de monedas que atraerá.
@@ -129,12 +182,10 @@ class AudioService {
     if (_currentMusicAsset == asset && _musicPlayer != null) return;
     await stopMusic();
     _currentMusicAsset = asset;
-    final player = AudioPlayer();
+    final player = musicPlayerFactory();
     _musicPlayer = player;
-    await player.setReleaseMode(ReleaseMode.loop);
-    await player.setVolume(musicMuted ? 0.0 : _musicVolume);
     try {
-      await player.play(AssetSource('audio/$asset'));
+      await player.playLoop('audio/$asset', volume: _effectiveMusicVolume);
     } catch (_) {
       // Ignora fallos de reproducción (p. ej. autoplay bloqueado en web)
     }
@@ -159,12 +210,29 @@ class AudioService {
     final player = _musicPlayer;
     _musicPlayer = null;
     _currentMusicAsset = null;
+    _musicVolumeScale = 1.0;
     if (player != null) {
       try {
         await player.stop();
       } catch (_) {}
-      await player.dispose();
+      try {
+        await player.dispose();
+      } catch (_) {}
     }
+  }
+
+  /// Olvida pools y música **sin esperar a nada** y sin soltar recursos.
+  ///
+  /// Solo para tests de widgets con dobles de prueba (que no ocupan nada
+  /// nativo): esperar a [dispose] desde fuera de la zona de tiempo simulado de
+  /// `testWidgets` a futuros creados dentro de ella colgaría el test.
+  @visibleForTesting
+  void resetForTesting() {
+    _pools.clear();
+    _poolIndex.clear();
+    _musicPlayer = null;
+    _currentMusicAsset = null;
+    _musicVolumeScale = 1.0;
   }
 
   Future<void> dispose() async {
@@ -180,9 +248,10 @@ class AudioService {
         }
       } catch (_) {}
     }
-    _musicPlayer?.dispose();
+    unawaited(_musicPlayer?.dispose().catchError((Object _) {}));
     _musicPlayer = null;
     _currentMusicAsset = null;
+    _musicVolumeScale = 1.0;
   }
 
   void _play(String name) {

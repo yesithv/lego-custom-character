@@ -89,6 +89,11 @@ const Map<String, Map<String, String>> kStrings = {
     'es': 'Cancelar', 'en': 'Cancel', 'pt': 'Cancelar',
     'de': 'Abbrechen', 'ru': 'Отмена', 'fr': 'Annuler',
   },
+  // Botón ✓ de los campos de texto (AppTextField): cierra el teclado.
+  'keyboard_done': {
+    'es': 'Listo', 'en': 'Done', 'pt': 'Pronto',
+    'de': 'Fertig', 'ru': 'Готово', 'fr': 'Terminé',
+  },
   // ── Error al arrancar (datos locales ilegibles) ───────────────────────────
   'startup_error_title': {
     'es': 'No se pudieron cargar tus datos',
@@ -591,6 +596,10 @@ const Map<String, Map<String, String>> kStrings = {
     'es': '¡DERROTADO!', 'en': 'DEFEATED!', 'pt': 'DERROTADO!',
     'de': 'BESIEGT!', 'ru': 'ПОБЕЖДЁН!', 'fr': 'VAINCU !',
   },
+  'powerup_shield': {
+    'es': '¡ESCUDO!', 'en': 'SHIELD!', 'pt': 'ESCUDO!',
+    'de': 'SCHILD!', 'ru': 'ЩИТ!', 'fr': 'BOUCLIER !',
+  },
   'powerup_magnet': {
     'es': '¡IMÁN!', 'en': 'MAGNET!', 'pt': 'ÍMÃ!',
     'de': 'MAGNET!', 'ru': 'МАГНИТ!', 'fr': 'AIMANT !',
@@ -602,6 +611,40 @@ const Map<String, Map<String, String>> kStrings = {
   'powerup_boost': {
     'es': '¡TURBO!', 'en': 'BOOST!', 'pt': 'TURBO!',
     'de': 'TURBO!', 'ru': 'УСКОРЕНИЕ!', 'fr': 'TURBO !',
+  },
+  // ── Tutorial guiado: rótulo del gesto que se pide y refuerzo al superarlo ──
+  'tutorial_swipe_left': {
+    'es': '¡Desliza a la IZQUIERDA!', 'en': 'Swipe LEFT!',
+    'pt': 'Deslize para a ESQUERDA!', 'de': 'Nach LINKS wischen!',
+    'ru': 'Проведи ВЛЕВО!', 'fr': 'Glisse à GAUCHE !',
+  },
+  'tutorial_swipe_right': {
+    'es': '¡Desliza a la DERECHA!', 'en': 'Swipe RIGHT!',
+    'pt': 'Deslize para a DIREITA!', 'de': 'Nach RECHTS wischen!',
+    'ru': 'Проведи ВПРАВО!', 'fr': 'Glisse à DROITE !',
+  },
+  'tutorial_swipe_up': {
+    'es': '¡Desliza ARRIBA para SALTAR!', 'en': 'Swipe UP to JUMP!',
+    'pt': 'Deslize para CIMA para PULAR!',
+    'de': 'Nach OBEN wischen zum SPRINGEN!',
+    'ru': 'Проведи ВВЕРХ, чтобы ПРЫГНУТЬ!',
+    'fr': 'Glisse vers le HAUT pour SAUTER !',
+  },
+  'tutorial_swipe_down': {
+    'es': '¡Desliza ABAJO para AGACHARTE!', 'en': 'Swipe DOWN to DUCK!',
+    'pt': 'Deslize para BAIXO para ABAIXAR!',
+    'de': 'Nach UNTEN wischen zum DUCKEN!',
+    'ru': 'Проведи ВНИЗ, чтобы ПРИГНУТЬСЯ!',
+    'fr': 'Glisse vers le BAS pour te BAISSER !',
+  },
+  'tutorial_nice': {
+    'es': '¡BIEN!', 'en': 'NICE!', 'pt': 'BOA!',
+    'de': 'SUPER!', 'ru': 'ОТЛИЧНО!', 'fr': 'BRAVO !',
+  },
+  'tutorial_done': {
+    'es': '¡LISTO! ¡A CORRER!', 'en': 'READY! NOW RUN!',
+    'pt': 'PRONTO! A CORRER!', 'de': 'BEREIT! JETZT LAUF!',
+    'ru': 'ГОТОВО! ВПЕРЁД!', 'fr': 'PRÊT ! COURS !',
   },
   'combo': {
     'es': 'combo', 'en': 'combo', 'pt': 'combo',

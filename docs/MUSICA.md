@@ -13,6 +13,12 @@
 - ⚠️ **Para el MVP se dejan solo 2 por mundo.** Las 4 por mundo son objetivo de
   la **v2** (ver §6).
 
+> **Excepción: `music/roulette_loop.wav`** no es música de mundo ni está en el
+> catálogo: es la música de feria que suena mientras gira la ruleta diaria. Es
+> un **WAV sintetizado a propósito** (`tool/gen_ui_sfx.py`): bucle corto que
+> debe empalmar sin corte (ver el aviso de MP3 no gapless más abajo). No borrarlo
+> al limpiar `.wav` antiguos.
+
 ## 2. Qué hicimos (migración a MP3)
 
 - Reescrito el catálogo en

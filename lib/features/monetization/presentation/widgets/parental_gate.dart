@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 
 /// Compuerta parental.
 ///
@@ -225,7 +226,7 @@ class _ParentalGateDialogState extends State<_ParentalGateDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(false),
+          onPressed: UiFeedback.wrap(() => Navigator.of(context).pop(false)),
           child: Text(l10n.tr('cancel')),
         ),
       ],
@@ -286,7 +287,7 @@ class _Keypad extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            onPressed: () => onDigit(d),
+            onPressed: UiFeedback.wrap(() => onDigit(d)),
             child: Text(
               '$d',
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
@@ -314,7 +315,7 @@ class _Keypad extends StatelessWidget {
               child: IconButton(
                 key: const Key('parental_key_del'),
                 tooltip: deleteLabel,
-                onPressed: onDelete,
+                onPressed: UiFeedback.wrap(onDelete),
                 icon: const Icon(Icons.backspace_outlined),
               ),
             ),
