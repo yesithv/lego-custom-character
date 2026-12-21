@@ -138,6 +138,16 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   static const double _boostSpeedBonus = 230.0;
   static const double _powerupSpawnInterval = 12.0;
 
+  /// Comodines recogidos en esta carrera, por tipo (índice = `type.index`).
+  /// El casillero del tacómetro da un rebote cada vez que el suyo sube.
+  final List<int> _pickups = List.filled(PowerupType.values.length, 0);
+
+  /// Suma de [_pickups], mantenida al recoger para no recorrerla cada frame.
+  int _totalPickups = 0;
+
+  /// Cuántos comodines de [type] se han recogido en esta carrera.
+  int pickupsOf(PowerupType type) => _pickups[type.index];
+
   bool get hasShield => _heroShieldActive || shieldPowerupActive;
 
   /// Segundos restantes del escudo de power-up (0 si no está activo).
@@ -445,6 +455,7 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
       dashChargePercent: (dashCharge * 100).round(),
       bossHearts: bossHearts,
       trackPermille: (trackProgress * 1000).round(),
+      powerupPickups: _totalPickups,
     );
   }
 
@@ -583,6 +594,8 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   }
 
   void activatePowerup(PowerupType type) {
+    _pickups[type.index]++;
+    _totalPickups++;
     switch (type) {
       case PowerupType.shield:
         shieldPowerupActive = true;
@@ -595,11 +608,6 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
         // Estallido de succión naranja sobre el jugador + sacudida breve.
         add(MagnetPickupEffect(center: playerCenter));
         shake(magnitude: 5, duration: 0.2);
-        add(ScorePopupComponent(
-          '🧲 ${L10n.t('powerup_magnet')}',
-          spawnPosition: Vector2(playerX, playerY - 30),
-          color: const Color(0xFFFF6B35),
-        ));
       case PowerupType.boost:
         boostActive = true;
         _boostTimer = _boostDuration;
@@ -607,13 +615,25 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
         // Ráfaga de velocidad: líneas cinéticas en el jugador + sacudida.
         _player.dash();
         shake(magnitude: 6, duration: 0.25);
-        add(ScorePopupComponent(
-          '⚡ ${L10n.t('powerup_boost')}',
-          spawnPosition: Vector2(playerX, playerY - 30),
-          color: const Color(0xFFB266FF),
-        ));
     }
+    _announcePowerup(type);
     _publishHud();
+  }
+
+  /// Aviso flotante al recoger un comodín ("🛡️ ¡ESCUDO!"), con el emoji y el
+  /// color de su casillero del tacómetro: confirma al niño que tomarlo fue
+  /// bueno y le dice qué ganó.
+  void _announcePowerup(PowerupType type) {
+    final nameKey = switch (type) {
+      PowerupType.shield => 'powerup_shield',
+      PowerupType.magnet => 'powerup_magnet',
+      PowerupType.boost => 'powerup_boost',
+    };
+    add(ScorePopupComponent(
+      '${type.emoji} ${L10n.t(nameKey)}',
+      spawnPosition: Vector2(playerX, playerY - 30),
+      color: type.color,
+    ));
   }
 
   void evadedObstacle() {
@@ -640,9 +660,9 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
       add(ShieldBreakEffect(center: playerCenter));
       shake(magnitude: 9, duration: 0.32);
       add(ScorePopupComponent(
-        '🛡️ ${L10n.t('shield_block')}',
+        '${PowerupType.shield.emoji} ${L10n.t('shield_block')}',
         spawnPosition: Vector2(playerX, playerY - 30),
-        color: const Color(0xFF00AAFF),
+        color: PowerupType.shield.color,
       ));
       AudioService.instance.playHit();
       onHit?.call();
@@ -773,6 +793,8 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
     _magnetTimer = 0;
     _shieldTimer = 0;
     _boostTimer = 0;
+    _pickups.fillRange(0, _pickups.length, 0);
+    _totalPickups = 0;
     isAlive = true;
     continuesUsed = 0;
     awaitingContinue = false;

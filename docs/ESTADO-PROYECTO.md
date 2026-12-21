@@ -238,6 +238,13 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
   `playerBaseY`, así que los obstáculos golpean en la nueva posición del corredor
   sin tocar la lógica de colisión. Cubierto por `test/player_position_test.dart`.
   Ver `docs/JUGABILIDAD.md`.
+- **Comodines reconocibles** (escudo, imán y rayo): en pruebas en el móvil los
+  niños no sabían si debían tomarlos. Ahora se ven en la pista **idénticos** a
+  su casillero del tacómetro: un único `PowerupBadgePainter` con la identidad
+  (color + emoji) en un solo sitio. Antes la pista pintaba círculos con otro
+  azul, un 🛡 sin emoji de color y nada de emoji de lejos. Al recogerlos sale un
+  aviso localizado (`🛡️ ¡ESCUDO!`, etc.) y su casillero rebota. Ver
+  `docs/JUGABILIDAD.md` y `test/powerup_visual_test.dart`.
 - **Orientación vertical forzada** (`core/orientation/portrait_lock.dart`): en
   nativo se bloquea con `SystemChrome` + el manifest de Android; en web la PWA
   la declara en `manifest.json` e `index.html` intenta

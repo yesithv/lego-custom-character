@@ -234,7 +234,7 @@ Ambos reproductores están **tras interfaz** (`SfxPlayer`, `MusicPlayer`) con su
 
 ## Flujo Git y despliegue
 
-- **Nunca** push directo a `main`. Desarrolla en rama feature, sube y abre PR (base `main`). El merge lo hace el usuario.
-- El CI (`.github/workflows/deploy-web.yml`) hace **build** en `main`, ramas feature listadas y PRs; **deploy** solo en push a `main` (→ `gh-pages` vía `peaceiris/actions-gh-pages`).
-- Si añades una rama feature de larga duración que quieras validar en CI, agrégala a la lista `on.push.branches` del workflow.
+- **Nunca** push directo a `main` ni a `dev`. Crea la rama del cambio desde `dev`, súbela y abre PR con base `dev`. Cuando `dev` esté validado, PR de `dev` a `main`. El merge lo hace el usuario.
+- El CI (`.github/workflows/deploy-web.yml`) hace análisis, pruebas y **build** en push a `main`/`dev` y en PRs hacia ellas; **deploy** en push a `dev` (→ `/lego-custom-character/dev/`) y a `main` (→ raíz), ambos en `gh-pages` vía `peaceiris/actions-gh-pages`.
+- Los PR hacia `main` que no vengan de `dev` fallan el check "PR a main solo desde dev".
 - Detalles de configuración de GitHub Pages en el [README](../README.md#despliegue) y en [`CLAUDE.md`](../CLAUDE.md).

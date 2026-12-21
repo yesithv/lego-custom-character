@@ -1,22 +1,22 @@
 name: Deploy Run For Win to GitHub Pages
 
+# Flujo de ramas:  fix-… · feat-…  ──PR──▶  dev  ──PR──▶  main
+# - PR hacia dev o main → análisis + pruebas + build (sin deploy).
+# - Push a dev  (merge de un fix/feat) → sitio de PRUEBAS en  /lego-custom-character/dev/
+# - Push a main (merge de dev)         → sitio PRINCIPAL en   /lego-custom-character/
 on:
   push:
     branches:
       - main
-      - claude/flutter-hello-world-6u87go
-      - claude/subway-surfers-style-game-ntbisd
+      - dev
   pull_request:
     branches:
       - main
+      - dev
   workflow_dispatch:
 
 permissions:
   contents: write   # peaceiris needs write to push to gh-pages branch
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 # Versión de Flutter FIJA: la misma con la que el proyecto está verificado en
 # local (README). Con `channel: stable` sin versión, el CI instalaba la última
@@ -28,6 +28,24 @@ env:
   FLUTTER_VERSION: '3.44.8'
 
 jobs:
+  # ── PR a main solo desde dev ──────────────────────────────────────────────
+  # Para que bloquee el merge, marcar este check como obligatorio en
+  # Settings → Branches → regla de `main`.
+  pr-a-main-desde-dev:
+    name: PR a main solo desde dev
+    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar rama de origen
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [ "$HEAD_REF" != "dev" ] || [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "::error::Los PR hacia main deben venir de la rama dev (este viene de '$HEAD_REPO:$HEAD_REF'). Mezcla primero en dev."
+            exit 1
+          fi
+
   # ── 0. Test (analyze + pruebas unitarias) ─────────────────────────────────
   # Corre en push y en pull_request para que "verde" signifique de verdad que
   # el análisis estático está limpio y las pruebas pasan.
@@ -53,7 +71,7 @@ jobs:
       - name: Pruebas unitarias
         run: flutter test
 
-  # ── 1. Build (corre en main Y en la rama feature) ─────────────────────────
+  # ── 1. Build (corre en main, dev y PRs) ───────────────────────────────────
   build:
     runs-on: ubuntu-latest
     steps:
@@ -83,10 +101,13 @@ jobs:
           mkdir -p assets/audio
 
       - name: Build web
+        env:
+          # dev se publica en la subcarpeta dev/; main (y los PRs) en la raíz.
+          BASE_HREF: ${{ github.ref == 'refs/heads/dev' && '/lego-custom-character/dev/' || '/lego-custom-character/' }}
         run: |
           flutter build web \
             --release \
-            --base-href "/lego-custom-character/"
+            --base-href "$BASE_HREF"
 
       - name: Subir build como artefacto
         uses: actions/upload-artifact@v4
@@ -95,11 +116,15 @@ jobs:
           path: build/web
           retention-days: 1
 
-  # ── 2. Deploy (solo cuando se hace push a main) ───────────────────────────
+  # ── 2. Deploy (solo en push a main o a dev) ───────────────────────────────
   deploy:
     needs: [test, build]
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+    # Ambos deploys escriben en gh-pages: se ejecutan de uno en uno.
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
     steps:
       - name: Descargar build
         uses: actions/download-artifact@v4
@@ -107,10 +132,38 @@ jobs:
           name: web-build
           path: build/web
 
-      - name: Desplegar en GitHub Pages (rama gh-pages)
+      # main reescribe gh-pages entera (force_orphan, sin historial): se
+      # rescata la carpeta dev/ publicada para no borrar el sitio de pruebas.
+      - name: Rescatar sitio de pruebas (dev/) de gh-pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh-pages-actual
+          sparse-checkout: dev
+
+      - name: Incluir dev/ en el build de main
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if [ -d gh-pages-actual/dev ]; then
+            cp -r gh-pages-actual/dev build/web/dev
+          fi
+
+      - name: Desplegar main en la raíz de GitHub Pages
+        if: github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: build/web
           publish_branch: gh-pages
           force_orphan: true
+
+      # Solo reemplaza el contenido de dev/; el sitio principal queda intacto.
+      - name: Desplegar dev en la subcarpeta dev/
+        if: github.ref == 'refs/heads/dev'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: build/web
+          publish_branch: gh-pages
+          destination_dir: dev
