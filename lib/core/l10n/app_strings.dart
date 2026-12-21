@@ -591,6 +591,10 @@ const Map<String, Map<String, String>> kStrings = {
     'es': '¡DERROTADO!', 'en': 'DEFEATED!', 'pt': 'DERROTADO!',
     'de': 'BESIEGT!', 'ru': 'ПОБЕЖДЁН!', 'fr': 'VAINCU !',
   },
+  'powerup_shield': {
+    'es': '¡ESCUDO!', 'en': 'SHIELD!', 'pt': 'ESCUDO!',
+    'de': 'SCHILD!', 'ru': 'ЩИТ!', 'fr': 'BOUCLIER !',
+  },
   'powerup_magnet': {
     'es': '¡IMÁN!', 'en': 'MAGNET!', 'pt': 'ÍMÃ!',
     'de': 'MAGNET!', 'ru': 'МАГНИТ!', 'fr': 'AIMANT !',
