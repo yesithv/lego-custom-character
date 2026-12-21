@@ -20,26 +20,32 @@
 
 ## Flujo de trabajo Git
 
-**Siempre desarrollar en la rama feature. Nunca hacer push directo a main.**
+**Nunca hacer push directo a `main` ni a `dev`.** Ramas:
+rama de cambio (`fix-…` / `feat-…`) ──PR──▶ `dev` ──PR──▶ `main`
 
-1. Hacer todos los cambios en `claude/flutter-hello-world-6u87go`
-2. Hacer `git push origin claude/flutter-hello-world-6u87go`
-3. Crear el Pull Request con `mcp__github__create_pull_request` (base: `main`)
-4. El usuario aprueba y mergea — Claude nunca mergea de forma autónoma
-5. Tras el merge, el CI despliega automáticamente a GitHub Pages
+1. Crear la rama del cambio desde `dev` (p. ej. `fix-icon`, `feat-tienda`)
+2. Hacer push de esa rama y crear el Pull Request con `mcp__github__create_pull_request` (base: `dev`)
+3. El usuario aprueba y mergea — Claude nunca mergea de forma autónoma
+4. Tras el merge en `dev`, el CI despliega el sitio de **pruebas** (`/dev/`)
+5. Validado en `dev`, el usuario abre el PR `dev` → `main`; al mergear, el CI
+   despliega el sitio **principal**. Los PR hacia `main` solo se aceptan desde `dev`.
 
-## Rama de desarrollo activa
+## Ramas
 
-`claude/flutter-hello-world-6u87go` → base: `main`
+- `dev` → integración y pruebas (base de los PR de cada fix/feat)
+- `main` → producción (solo recibe PR desde `dev`)
 
 ## Deploy
 
-- Deploy se activa **solo** en push a `main`
+- Push a `dev` → `https://yesithv.github.io/lego-custom-character/dev/`
+- Push a `main` → `https://yesithv.github.io/lego-custom-character/` (conserva `dev/`)
 - Usa `peaceiris/actions-gh-pages@v4` → rama `gh-pages`
-- URL: `https://yesithv.github.io/lego-custom-character/`
+- El check **"PR a main solo desde dev"** falla si un PR a `main` no viene de `dev`
 
 > **Configuración requerida en GitHub (una sola vez):**
 > Settings → Pages → Source → **Deploy from a branch** → rama: `gh-pages`, carpeta: `/ (root)`
+> Para que el check bloquee el merge: Settings → Branches → regla de `main` →
+> marcar **"PR a main solo desde dev"** como check obligatorio.
 
 ## Stack técnico
 
@@ -48,3 +54,4 @@
 - TypeAdapters de Hive escritos a mano — **no usar `hive_generator` ni `build_runner`**
 - Audio: `audioplayers ^6.0.0`; efectos `.wav` y música `.mp3` en `assets/audio/`
 - Build web: `flutter build web --release --base-href "/lego-custom-character/"`
+  (sitio de pruebas: `--base-href "/lego-custom-character/dev/"`)
