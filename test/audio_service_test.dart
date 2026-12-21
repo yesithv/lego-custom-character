@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:run_for_win/core/services/audio_service.dart';
+import 'package:run_for_win/core/services/music_player.dart';
 import 'package:run_for_win/core/services/sfx_player.dart';
+
+import 'support/audio_spies.dart';
 
 /// Reproductor de mentira que **anota lo que le piden**. Lo que se está fijando
 /// aquí es que cada clip se prepare UNA sola vez y que reproducir sea solo
@@ -45,17 +48,30 @@ class _BrokenPlayer implements SfxPlayer {
 void main() {
   late AudioService audio;
 
+  /// Reproductores de música creados en cada test, en orden.
+  final musicPlayers = <SpyMusicPlayer>[];
+
   setUp(() {
     _SpyPlayer.created.clear();
+    musicPlayers.clear();
     audio = AudioService.instance;
     audio.muteAll = false;
+    audio.musicMuted = false;
     audio.sfxPlayerFactory = _SpyPlayer.new;
+    audio.musicPlayerFactory = () {
+      final player = SpyMusicPlayer();
+      musicPlayers.add(player);
+      return player;
+    };
   });
 
   tearDown(() async {
+    await audio.stopMusic();
     await audio.dispose();
     audio.muteAll = true;
+    audio.musicMuted = false;
     audio.sfxPlayerFactory = AudioplayersSfxPlayer.new;
+    audio.musicPlayerFactory = AudioplayersMusicPlayer.new;
   });
 
   List<_SpyPlayer> forAsset(String name) => _SpyPlayer.created
@@ -180,6 +196,116 @@ void main() {
       await audio.dispose();
 
       expect(all.every((p) => p.releases == 1), isTrue);
+    });
+  });
+
+  group('Sonidos de la interfaz y de la ruleta', () {
+    int restartsOf(String name) =>
+        forAsset(name).fold(0, (sum, p) => sum + p.restarts);
+
+    test('se precargan con el resto para sonar sin latencia', () async {
+      await audio.preload();
+      for (final name in const [
+        'click.wav',
+        'roulette_tick.wav',
+        'roulette_spin.wav',
+        'roulette_win.wav',
+      ]) {
+        expect(forAsset(name), isNotEmpty, reason: '$name sin precargar');
+      }
+    });
+
+    test('cada método hace sonar su propio clip', () async {
+      await audio.preload();
+      final cases = <String, void Function()>{
+        'click.wav': audio.playClick,
+        'roulette_tick.wav': audio.playRouletteTick,
+        'roulette_spin.wav': audio.playRouletteSpin,
+        'roulette_win.wav': audio.playRouletteWin,
+      };
+      for (final entry in cases.entries) {
+        entry.value();
+        await pumpEventQueue();
+        expect(restartsOf(entry.key), 1, reason: entry.key);
+      }
+    });
+
+    test('clics y clacs seguidos se solapan sin cortarse', () async {
+      // Toques rápidos (teclado parental) o la rueda lanzada: dos copias.
+      await audio.preload();
+      expect(forAsset('click.wav').length, greaterThan(1));
+      expect(forAsset('roulette_tick.wav').length, greaterThan(1));
+    });
+  });
+
+  group('Música de fondo', () {
+    test('suena la pista pedida, en bucle y a volumen normal', () async {
+      await audio.playMusic('music/roulette_loop.wav');
+
+      expect(musicPlayers, hasLength(1));
+      final music = musicPlayers.single;
+      expect(music.asset, 'audio/music/roulette_loop.wav');
+      expect(music.volumes.single, greaterThan(0));
+    });
+
+    test('se atenúa en caliente sin cortar la pista', () async {
+      await audio.playMusic('music/roulette_loop.wav');
+      final music = musicPlayers.single;
+      final normal = music.volumes.single;
+
+      audio.setMusicVolumeScale(0.5);
+      await pumpEventQueue();
+
+      expect(music.volumes.last, closeTo(normal * 0.5, 1e-9));
+      expect(music.stopped, isFalse);
+    });
+
+    test('repetir la misma atenuación no vuelve a tocar el volumen', () async {
+      // La ruleta la pide en cada frame: solo los cambios llegan al canal.
+      await audio.playMusic('music/roulette_loop.wav');
+      final music = musicPlayers.single;
+
+      for (var i = 0; i < 30; i++) {
+        audio.setMusicVolumeScale(0.6);
+      }
+      await pumpEventQueue();
+
+      expect(music.volumes, hasLength(2));
+    });
+
+    test('con la música silenciada, atenuar no la hace sonar', () async {
+      audio.musicMuted = true;
+      await audio.playMusic('music/roulette_loop.wav');
+      final music = musicPlayers.single;
+
+      audio.setMusicVolumeScale(0.8);
+      await pumpEventQueue();
+
+      expect(music.volumes, everyElement(0.0));
+    });
+
+    test('pararla la detiene, la suelta y la siguiente pista va a tope',
+        () async {
+      await audio.playMusic('music/roulette_loop.wav');
+      final first = musicPlayers.single;
+      final normal = first.volumes.first;
+      audio.setMusicVolumeScale(0.35);
+
+      await audio.stopMusic();
+      expect(first.stopped, isTrue);
+      expect(first.disposed, isTrue);
+
+      // La atenuación de la ruleta no se hereda en la música del mundo.
+      await audio.playMusic('music/brix_city_1.mp3');
+      expect(musicPlayers.last.volumes.single, normal);
+    });
+
+    test('con muteAll no se crea ningún reproductor de música', () async {
+      audio.muteAll = true;
+      await audio.playMusic('music/roulette_loop.wav');
+      audio.setMusicVolumeScale(0.5);
+
+      expect(musicPlayers, isEmpty);
     });
   });
 }
