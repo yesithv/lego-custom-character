@@ -338,6 +338,7 @@ instalar nada, y ahí las compras son simuladas.
   - push a `dev` → sitio de **pruebas**: https://yesithv.github.io/lego-custom-character/dev/
   - push a `main` → sitio **principal**: https://yesithv.github.io/lego-custom-character/ (conserva `dev/`)
 - Los PR hacia `main` solo se aceptan desde `dev` (check **"PR a main solo desde dev"**).
+- Al mergear un PR en `dev`, su rama se borra sola en GitHub ([`borrar-ramas-mezcladas.yml`](.github/workflows/borrar-ramas-mezcladas.yml)); `dev`, `main` y `gh-pages` nunca.
 
 > **Configuración única en GitHub:** Settings → Pages → Source → **Deploy from a branch** → rama `gh-pages`, carpeta `/ (root)`.
 > Para que el check bloquee el merge: Settings → Branches → regla de `main` → marcar **"PR a main solo desde dev"** como obligatorio.
