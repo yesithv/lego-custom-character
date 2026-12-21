@@ -170,6 +170,20 @@ score = (meters + coins*5 + obstacleStreak*2) * multiplier + bossBonusScore
 | 🧲 Magnet | 5 s | Atrae monedas de los carriles adyacentes (`_magnetDuration`). |
 | ⚡ Boost | 4 s | Ráfaga de velocidad (`_boostDuration`, `+230` a la velocidad) con líneas cinéticas y sacudida. |
 
+> **Identidad visual única (comodines = tacómetro).** Cada comodín de la pista
+> se ve **exactamente** como su casillero del tacómetro (dock del HUD): cuadrado
+> redondeado de su color, con resplandor y emoji. Color y emoji viven solo en
+> `PowerupIdentity` (`components/powerup_badge.dart`), y un único
+> `PowerupBadgePainter` pinta tanto el comodín de la pista
+> (`PowerupComponent`) como el casillero (`widgets/powerup_slot.dart`). El
+> comodín mide `designSize` (42 px) al llegar al corredor, igual que el
+> casillero, y el emoji se ve desde el horizonte. Al recogerlo aparece un aviso
+> localizado con su emoji y color (`🛡️ ¡ESCUDO!`, `🧲 ¡IMÁN!`, `⚡ ¡TURBO!`;
+> claves `powerup_*`) y su casillero **rebota** (`PowerupSlot`, disparado por
+> `pickupsOf(type)` / `HudData.powerupPickups`). Así el niño entiende que esos
+> objetos son buenos y qué le dieron. Cubierto por
+> `test/powerup_visual_test.dart` (paridad píxel a píxel pista ↔ tacómetro).
+
 Al recibir un golpe con escudo activo (de power-up o de héroe), se consume el escudo y se sobrevive. Sin escudo, el motor se pausa y aparece la **oferta de continuar** (overlay `continue`, ver `docs/ECONOMIA.md`). Si el jugador paga, `continueRun()` revive en el mismo punto con 1,5 s de escudo; si renuncia, `declineContinue()` muestra el overlay `gameOver` y, 500 ms después, se pausa el motor y se llama a `onRunComplete(coins)` (la victoria hace lo mismo a los 400 ms). Ese cierre diferido lleva la **generación** de la carrera: si el jugador pulsa "Jugar de nuevo" o sale antes de que venza, la carrera terminada se contabiliza en ese momento (una sola vez y con sus datos) y la espera ya no pausa la carrera nueva.
 
 Mientras se decide si continuar, los controles no actúan, y `jumpCount` (que alimenta las misiones de saltos) solo cuenta saltos que arrancan de verdad. El paso de simulación se limita a `maxFrameDt` (1/15 s): un tirón largo se juega a cámara lenta en vez de saltarse la ventana de recogida de monedas.

@@ -36,6 +36,11 @@ class HudData {
   /// cada frame; el HUD lee `game.trackProgress` a resolución completa al pintar.
   final int trackPermille;
 
+  /// Total de comodines recogidos en la carrera. Sube con cada recogida aunque
+  /// el comodín ya estuviera activo (y sus segundos no cambien), así que el
+  /// HUD se reconstruye y el casillero del tacómetro puede rebotar.
+  final int powerupPickups;
+
   const HudData({
     required this.coins,
     required this.streak,
@@ -52,6 +57,7 @@ class HudData {
     required this.dashChargePercent,
     required this.bossHearts,
     required this.trackPermille,
+    required this.powerupPickups,
   });
 
   static const HudData initial = HudData(
@@ -70,6 +76,7 @@ class HudData {
     dashChargePercent: 0,
     bossHearts: 0,
     trackPermille: 0,
+    powerupPickups: 0,
   );
 
   @override
@@ -89,7 +96,8 @@ class HudData {
       other.boostSeconds == boostSeconds &&
       other.dashChargePercent == dashChargePercent &&
       other.bossHearts == bossHearts &&
-      other.trackPermille == trackPermille;
+      other.trackPermille == trackPermille &&
+      other.powerupPickups == powerupPickups;
 
   @override
   int get hashCode => Object.hash(
@@ -108,5 +116,6 @@ class HudData {
         dashChargePercent,
         bossHearts,
         trackPermille,
+        powerupPickups,
       );
 }

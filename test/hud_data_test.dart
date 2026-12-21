@@ -22,6 +22,7 @@ void main() {
         dashChargePercent: 0,
         bossHearts: 3,
         trackPermille: 500,
+        powerupPickups: 0,
       );
 
   test('dos instantáneas con los mismos campos son iguales', () {
@@ -31,6 +32,12 @@ void main() {
 
   test('cambiar cualquier campo relevante las hace distintas', () {
     expect(base() == base().copyOfWith(coins: 11), isFalse);
+  });
+
+  test('recoger un comodín cambia la instantánea aunque nada más cambie', () {
+    // Recoger otra vez un comodín ya activo no altera sus segundos visibles;
+    // sin este contador el HUD no se reconstruiría y el casillero no rebotaría.
+    expect(base() == base().copyOfWith(powerupPickups: 1), isFalse);
   });
 
   test('el progreso discretizado no cambia dentro de la misma milésima', () {
@@ -45,7 +52,7 @@ void main() {
 
 /// Helper local para variar un campo sin añadir copyWith al modelo de producción.
 extension on HudData {
-  HudData copyOfWith({int? coins}) => HudData(
+  HudData copyOfWith({int? coins, int? powerupPickups}) => HudData(
         coins: coins ?? this.coins,
         streak: streak,
         multiplier: multiplier,
@@ -61,5 +68,6 @@ extension on HudData {
         dashChargePercent: dashChargePercent,
         bossHearts: bossHearts,
         trackPermille: trackPermille,
+        powerupPickups: powerupPickups ?? this.powerupPickups,
       );
 }
