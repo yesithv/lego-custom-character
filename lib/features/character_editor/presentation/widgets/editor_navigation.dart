@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 
 // Jerarquía visual del editor de personajes, al estilo de los encabezados de
 // una página web:
@@ -107,6 +108,7 @@ class EditorCategoryTabBar extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: TabBar(
+        onTap: (_) => UiFeedback.tap(),
         isScrollable: true,
         tabAlignment: TabAlignment.start,
         padding: const EdgeInsets.symmetric(horizontal: 12),

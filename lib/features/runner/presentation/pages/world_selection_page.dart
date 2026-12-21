@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/test_mode/test_mode.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/game_snackbar.dart';
@@ -294,7 +295,7 @@ class _NoCharactersState extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () => context.goNamed('editor-new'),
+              onPressed: UiFeedback.wrap(() => context.goNamed('editor-new')),
               icon: const Icon(Icons.add),
               label: Text(context.l10n.tr('create_character')),
               style: ElevatedButton.styleFrom(
@@ -334,7 +335,7 @@ class _CharacterSelector extends StatelessWidget {
           final c = characters[i];
           final isSelected = i == selectedIndex;
           return GestureDetector(
-            onTap: () => onSelect(i),
+            onTap: UiFeedback.wrap(() => onSelect(i)),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               width: 98,
@@ -433,7 +434,8 @@ class _WorldCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: GestureDetector(
-        onTap: isLocked ? () => _showLocked(context) : () => _startRun(context),
+        onTap: UiFeedback.wrap(
+            isLocked ? () => _showLocked(context) : () => _startRun(context)),
         child: Opacity(
           opacity: isLocked ? 0.7 : 1.0,
           child: Container(
@@ -704,7 +706,7 @@ class _CircleIconButton extends StatelessWidget {
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onTap,
+        onTap: UiFeedback.wrap(onTap),
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Icon(icon, color: Colors.white, size: 22),

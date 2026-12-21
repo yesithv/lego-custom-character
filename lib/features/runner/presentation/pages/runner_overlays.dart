@@ -10,7 +10,7 @@ class _PauseOverlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onResume,
+      onTap: UiFeedback.wrap(onResume),
       child: Container(
         color: Colors.black.withValues(alpha: 0.72),
         child: Center(
@@ -47,7 +47,7 @@ class _PauseOverlay extends StatelessWidget {
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
-                      onPressed: onResume,
+                      onPressed: UiFeedback.wrap(onResume),
                       icon: const Icon(Icons.play_arrow_rounded),
                       label: Text(
                         context.l10n.tr('resume'),
@@ -68,7 +68,7 @@ class _PauseOverlay extends StatelessWidget {
                         ),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
-                      onPressed: onExit,
+                      onPressed: UiFeedback.wrap(onExit),
                       icon: const Icon(Icons.map_outlined, size: 18),
                       label: Text(context.l10n.tr('exit_to_map')),
                     ),
@@ -201,7 +201,7 @@ class _ContinueOverlayState extends State<_ContinueOverlay> {
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  onPressed: canPay ? _handlePay : null,
+                  onPressed: UiFeedback.wrap(canPay ? _handlePay : null),
                   child: _busy
                       ? const SizedBox(
                           height: 20,
@@ -230,7 +230,7 @@ class _ContinueOverlayState extends State<_ContinueOverlay> {
                 if (widget.offer.isGems) ...[
                   const SizedBox(height: 8),
                   TextButton(
-                    onPressed: widget.onGetGems,
+                    onPressed: UiFeedback.wrap(widget.onGetGems),
                     child: Text(
                       '💎 ${context.l10n.tr('continue_get_gems')}',
                       style: const TextStyle(
@@ -253,7 +253,7 @@ class _ContinueOverlayState extends State<_ContinueOverlay> {
                     ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  onPressed: _busy ? null : widget.onDecline,
+                  onPressed: UiFeedback.wrap(_busy ? null : widget.onDecline),
                   child: Text(context.l10n.tr('continue_no_thanks')),
                 ),
               ),
@@ -1564,7 +1564,7 @@ class _GoldActionButton extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
-          onTap: onTap,
+          onTap: UiFeedback.wrap(onTap),
           child: SizedBox(
             width: double.infinity,
             height: 56,
@@ -1703,7 +1703,7 @@ class _SquareActionButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
-            onTap: onTap,
+            onTap: UiFeedback.wrap(onTap),
             child: Container(
               height: 66,
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),

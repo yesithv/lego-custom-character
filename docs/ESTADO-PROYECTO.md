@@ -4,7 +4,10 @@
 > **decisiones firmes**, lo **construido** y lo **pendiente**. Mantenerlo al día
 > al cerrar cada bloque de trabajo.
 
-_Última actualización: rama `claude/flutter-hello-world-6u87go`: **correcciones
+_Última actualización: rama `fix-music`: **sonido de la ruleta y clic de
+botones** (ruleta que frena con música de feria, clacs sincronizados y fanfarria;
+clic + vibración en todos los botones y efecto de pulsación en el editor). Antes:
+rama `claude/flutter-hello-world-6u87go`: **correcciones
 de la auditoría integral** (`RUN_FOR_WIN_AUDIT.md` / `RUN_FOR_WIN_TEST_MATRIX.md`,
 en la raíz). Grupos A–E y G: carrera congelada al reiniciar, saltos inflados,
 racha por días de calendario, importes negativos, pago de continuación, WalletBloc
@@ -207,6 +210,18 @@ backend, sin API, sin red) **con pagos reales** vía Google Play Billing. La web
   (`AudioService.playMusic`). Se migró de `.wav` sintetizados a `.mp3` generados
   con **Suno** + REAPER. **Flujo de producción, ajustes de exportación y los
   prompts (v1 en uso + v2 guardados) en `docs/MUSICA.md`.**
+
+### Sonido de la ruleta y clic de botones
+- **Ruleta diaria con sonido y frenado real**: sale disparada y frena poco a
+  poco; zumbido de arranque, música de feria en bucle que se apaga al frenar,
+  «clac» sincronizado con cada separación que pasa bajo el puntero (cada vez
+  más espaciado) y fanfarria al parar. Detalle en `docs/JUGABILIDAD.md`.
+- **Clic + vibración en todos los botones** vía `UiFeedback`; en el editor de
+  personaje (chips, colores, pestañas, capa, guardar) además el efecto de
+  hundirse y rebotar (`Pressable`). Convención en `docs/DESARROLLO.md` (Audio).
+- Sonidos **sintetizados** con `tool/gen_ui_sfx.py` (sin muestras de terceros).
+- Quedan fuera a propósito: la pantalla de error de arranque y la de analítica
+  de depuración.
 
 ### Pulido de juego (calidad, no monetización)
 - Atajo **"▶ Jugar"** en galería + **"Guardar y jugar"** (icono bandera) en el

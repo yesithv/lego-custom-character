@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../monetization/domain/entities/entitlements.dart';
 import '../../../monetization/domain/repositories/store_repository.dart';
 import '../../../runner/presentation/pages/world_selection_page.dart'
@@ -498,7 +499,7 @@ class _Tile extends StatelessWidget {
     if (onTap == null) return content;
     return InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
+      onTap: UiFeedback.wrap(onTap),
       child: content,
     );
   }

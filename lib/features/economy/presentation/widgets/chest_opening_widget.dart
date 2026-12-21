@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../character_editor/domain/entities/character.dart';
 import '../../domain/entities/reward.dart';
 import '../bloc/wallet_bloc.dart';
@@ -299,7 +300,7 @@ class _ChestOpeningWidgetState extends State<ChestOpeningWidget>
                             borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        onPressed: widget.onDismiss,
+                        onPressed: UiFeedback.wrap(widget.onDismiss),
                         child: Text(
                           context.l10n.tr('chest_nice'),
                           style: const TextStyle(

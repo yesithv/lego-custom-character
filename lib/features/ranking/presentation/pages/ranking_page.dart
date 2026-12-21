@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../character_editor/domain/entities/character.dart';
 import '../../../character_editor/presentation/widgets/character_preview.dart';
@@ -291,7 +292,8 @@ class _PeriodDropdown extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<_Period>(
-      onSelected: onChanged,
+      onOpened: UiFeedback.tap,
+      onSelected: UiFeedback.wrapValue(onChanged),
       color: const Color(0xFF1A2236),
       shape:
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -386,7 +388,7 @@ class _WorldChip extends StatelessWidget {
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
+        onTap: UiFeedback.wrap(onTap),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
@@ -853,7 +855,7 @@ class _CircleIconButton extends StatelessWidget {
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onTap,
+        onTap: UiFeedback.wrap(onTap),
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Icon(icon, color: Colors.white, size: 22),

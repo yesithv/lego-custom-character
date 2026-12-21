@@ -4,9 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/test_mode/test_mode.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/widgets/game_snackbar.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../economy/domain/entities/part_catalog.dart';
 import '../../../economy/presentation/bloc/wallet_bloc.dart';
 import '../../../economy/presentation/bloc/wallet_event.dart';
@@ -23,6 +25,9 @@ import '../widgets/editor_navigation.dart';
 /// (17 caracteres, p. ej. "Capitán Estrella") con un carácter de margen y
 /// mantiene el título del editor corto para dar espacio a los botones.
 const int kMaxCharacterNameLength = 18;
+
+/// Transición del resaltado al elegir una opción (chip, color de piel…).
+const Duration _selectionDuration = Duration(milliseconds: 160);
 
 class CharacterEditorPage extends StatelessWidget {
   final String? characterId;
@@ -110,7 +115,7 @@ class _EditorViewState extends State<_EditorView> {
           titleSpacing: 0,
           leading: BackButton(
             color: Colors.white,
-            onPressed: () => context.goNamed('gallery'),
+            onPressed: UiFeedback.wrap(() => context.goNamed('gallery')),
           ),
           title: BlocBuilder<CharacterEditorBloc, CharacterEditorState>(
             buildWhen: (p, c) => p.currentCharacter?.name != c.currentCharacter?.name,
@@ -350,12 +355,11 @@ class _EditorActionButton extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 6),
       child: Tooltip(
         message: tooltip,
-        child: Material(
-          color: background,
-          borderRadius: BorderRadius.circular(14),
-          child: InkWell(
+        child: Pressable(
+          onTap: isBusy ? null : onTap,
+          child: Material(
+            color: background,
             borderRadius: BorderRadius.circular(14),
-            onTap: isBusy ? null : onTap,
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: isBusy
@@ -451,11 +455,13 @@ class _SkinColorTab extends StatelessWidget {
               children: SkinTone.values.map((tone) {
                 final color = _skinColors[tone]!;
                 final isSelected = appearance.skinTone == tone;
-                return GestureDetector(
+                return Pressable(
+                  pressedScale: 0.85,
                   onTap: () => context.read<CharacterEditorBloc>().add(
                         UpdateAppearance(appearance.copyWith(skinTone: tone)),
                       ),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: _selectionDuration,
                     width: 48,
                     height: 48,
                     decoration: BoxDecoration(
@@ -626,9 +632,11 @@ class _TorsoTab extends StatelessWidget {
             title: context.l10n.tr('sec_cape'),
             trailing: Switch(
               value: appearance.hasCape,
-              onChanged: (v) => context.read<CharacterEditorBloc>().add(
-                    UpdateAppearance(appearance.copyWith(hasCape: v)),
-                  ),
+              onChanged: UiFeedback.wrapValue(
+                (v) => context.read<CharacterEditorBloc>().add(
+                      UpdateAppearance(appearance.copyWith(hasCape: v)),
+                    ),
+              ),
             ),
           ),
           EditorSection(
@@ -793,7 +801,7 @@ class _AccessoriesTab extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: UiFeedback.wrap(() => Navigator.pop(context)),
             child: Text(context.l10n.tr('cancel')),
           ),
           ElevatedButton(
@@ -803,10 +811,10 @@ class _AccessoriesTab extends StatelessWidget {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
-            onPressed: () {
+            onPressed: UiFeedback.wrap(() {
               Navigator.pop(context);
               context.pushNamed('gems');
-            },
+            }),
             child: Text(context.l10n.tr('premium_go_store'),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
@@ -869,7 +877,7 @@ class _AccessoriesTab extends StatelessWidget {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: UiFeedback.wrap(() => Navigator.pop(context)),
             child: Text(context.l10n.tr('cancel')),
           ),
           if (canAfford)
@@ -880,10 +888,10 @@ class _AccessoriesTab extends StatelessWidget {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12)),
               ),
-              onPressed: () {
+              onPressed: UiFeedback.wrap(() {
                 Navigator.pop(context);
                 onConfirm();
-              },
+              }),
               child: Text(context.l10n.tr('unlock_action'),
                   style: const TextStyle(fontWeight: FontWeight.w700)),
             ),
@@ -1011,9 +1019,10 @@ class _OptionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
+      child: Pressable(
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: _selectionDuration,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             color: isSelected
@@ -1133,9 +1142,10 @@ class _EnumSelector<T> extends StatelessWidget {
       runSpacing: 8,
       children: values.map((v) {
         final isSelected = v == selected;
-        return GestureDetector(
+        return Pressable(
           onTap: () => onSelect(v),
-          child: Container(
+          child: AnimatedContainer(
+            duration: _selectionDuration,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
               color:

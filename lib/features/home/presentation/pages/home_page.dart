@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/test_mode/test_mode.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../character_editor/domain/entities/character.dart';
@@ -204,7 +205,7 @@ class _StoreButton extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: radius,
-        onTap: onTap,
+        onTap: UiFeedback.wrap(onTap),
         // Recuadro más ancho para que el emoji tenga aire a los lados.
         child: const SizedBox(
           width: 54,
@@ -239,7 +240,7 @@ class _PlayButtonState extends State<_PlayButton> {
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
-      onTap: widget.onTap,
+      onTap: UiFeedback.wrap(widget.onTap),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 70),
         width: double.infinity,
@@ -370,7 +371,7 @@ class _TestModeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: UiFeedback.wrap(onTap),
       child: Container(
         width: double.infinity,
         margin: const EdgeInsets.only(bottom: 4),
@@ -448,7 +449,7 @@ class _TestModeSheet extends StatelessWidget {
                   Switch(
                     value: isOn,
                     activeThumbColor: const Color(0xFFB388FF),
-                    onChanged: (v) => TestMode.instance.isOn = v,
+                    onChanged: UiFeedback.wrapValue((v) => TestMode.instance.isOn = v),
                   ),
                 ],
               ),
@@ -489,7 +490,7 @@ class _TestModeSheet extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: onOpenAnalytics,
+                onPressed: UiFeedback.wrap(onOpenAnalytics),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
                   side: const BorderSide(color: Colors.white30),
@@ -548,7 +549,7 @@ class _SecondaryTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
+          onTap: UiFeedback.wrap(onTap),
           child: Container(
             height: 74,
             decoration: BoxDecoration(
@@ -602,7 +603,7 @@ class _HomeCoinBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       borderRadius: BorderRadius.circular(14),
-      onTap: () => context.pushNamed('wallet'),
+      onTap: UiFeedback.wrap(() => context.pushNamed('wallet')),
       child: const Padding(
         padding: EdgeInsets.all(4),
         child: WalletIcon(size: 54),
@@ -641,7 +642,7 @@ class _HomeGemChipState extends State<_HomeGemChip> {
       ),
       child: InkWell(
         borderRadius: radius,
-        onTap: _open,
+        onTap: UiFeedback.wrap(_open),
         child: Container(
           height: 48,
           padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -721,7 +722,7 @@ class _FirstRunOfferState extends State<_FirstRunOffer> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
+            onPressed: UiFeedback.wrap(() => Navigator.pop(dialogContext)),
             child: Text(
               context.l10n.tr('welcome_offer_later'),
               style: const TextStyle(color: Colors.white54),
@@ -734,10 +735,10 @@ class _FirstRunOfferState extends State<_FirstRunOffer> {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12)),
             ),
-            onPressed: () {
+            onPressed: UiFeedback.wrap(() {
               Navigator.pop(dialogContext);
               context.pushNamed('store');
-            },
+            }),
             child: Text(
               context.l10n.tr('welcome_offer_cta'),
               style: const TextStyle(fontWeight: FontWeight.w900),
@@ -770,7 +771,7 @@ class _ActiveCharacterCard extends StatelessWidget {
 
         if (state.characters.isEmpty) {
           return GestureDetector(
-            onTap: () => context.goNamed('editor-new'),
+            onTap: UiFeedback.wrap(() => context.goNamed('editor-new')),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
               decoration: BoxDecoration(
@@ -804,7 +805,7 @@ class _ActiveCharacterCard extends StatelessWidget {
 
         final Character character = state.characters.first;
         return GestureDetector(
-          onTap: () => context.goNamed('gallery'),
+          onTap: UiFeedback.wrap(() => context.goNamed('gallery')),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [

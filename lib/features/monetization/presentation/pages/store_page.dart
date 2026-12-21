@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/widgets/game_snackbar.dart';
 import '../../../analytics/domain/analytics_service.dart';
 import '../../../analytics/domain/entities/analytics_event.dart';
@@ -204,7 +205,7 @@ class _StorePageState extends State<StorePage> {
             style: const TextStyle(fontWeight: FontWeight.w900)),
         actions: [
           TextButton(
-            onPressed: _busy ? null : _restore,
+            onPressed: UiFeedback.wrap(_busy ? null : _restore),
             child: Text(context.l10n.tr('store_restore'),
                 style: const TextStyle(color: Colors.white70, fontSize: 13)),
           ),
@@ -333,7 +334,7 @@ class _RedeemGemsButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
+        onTap: UiFeedback.wrap(onTap),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
@@ -424,7 +425,7 @@ class _VipDailyCard extends StatelessWidget {
                   RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             ),
-            onPressed: (busy || !available) ? null : onClaim,
+            onPressed: UiFeedback.wrap((busy || !available) ? null : onClaim),
             child: Text(
               available
                   ? context.l10n.tr('vip_claim')
@@ -625,7 +626,7 @@ class _BuyButton extends StatelessWidget {
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       ),
-      onPressed: busy ? null : onTap,
+      onPressed: UiFeedback.wrap(busy ? null : onTap),
       child: Text(
         label,
         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
