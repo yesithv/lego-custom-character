@@ -283,6 +283,23 @@ Reclamable una vez por día natural (`canClaimRoulette` compara año/mes/día co
 
 Más accesorios **rare/epic** del catálogo (≈20 % del total), elegidos por peso de rareza.
 
+**Cómo se siente el giro** (`daily_roulette_page.dart` + física pura en
+`economy/presentation/animation/roulette_spin.dart`):
+
+- La rueda **sale disparada y frena poco a poco** hasta pararse en el centro del
+  segmento del premio (`RouletteDecelerationCurve`, 5,2 s, 7 vueltas): la
+  segunda mitad del tiempo recorre solo 1/8 del camino, así los últimos
+  segmentos pasan despacio, uno a uno.
+- Al lanzarla suena un zumbido de arranque y empieza una **música de feria** en
+  bucle (`music/roulette_loop.wav`) que se va **apagando al frenar** (sin llegar
+  al silencio; respeta el silencio de música).
+- Cada separación que pasa bajo el puntero hace **«clac»** y sacude la lengüeta
+  del puntero (`RouletteTickTracker`): carraca rápida al principio, clacs cada
+  vez más espaciados al frenar; en el tramo lento también vibran.
+- Al pararse: se corta la música, suena una **fanfarria**, vibra fuerte y salta
+  la tarjeta del premio. Salir con la rueda girando corta la música; mandar la
+  app a segundo plano la pausa (la rueda se congela) y vuelve al regresar.
+
 ### Cofres
 
 **Cofre común** (fin de carrera): monedas modestas + **30 %** de accesorio rare/epic.
