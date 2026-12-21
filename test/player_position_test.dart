@@ -9,17 +9,20 @@ import 'package:run_for_win/features/runner/presentation/game/components/obstacl
 
 /// Monta el juego en un GameWidget para que el ticker de test lo pilote.
 /// [bossTriggerMeters] alto por defecto para que el jefe NO aparezca durante
-/// las pruebas de posición/colisión del corredor.
+/// las pruebas de posición/colisión del corredor. [showTutorial] arranca la
+/// carrera con el tutorial guiado de controles.
 Future<BrixRunGame> startGame(
   WidgetTester tester, {
   String worldId = 'brix_city',
   int bossTriggerMeters = 100000,
+  bool showTutorial = false,
 }) async {
   final game = BrixRunGame(
     appearance: const CharacterAppearance(),
     characterType: CharacterType.neutral,
     worldId: worldId,
     bossTriggerMeters: bossTriggerMeters,
+    showTutorial: showTutorial,
   );
   await tester.pumpWidget(
     Directionality(

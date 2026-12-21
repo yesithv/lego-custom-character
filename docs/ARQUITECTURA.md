@@ -240,14 +240,17 @@ El corazón del runner es `lib/features/runner/presentation/game/brix_run_game.d
   `game/systems/`, declarados como `part` de la misma librería para operar sobre
   el estado del juego vía una referencia sin ampliar la API pública):
   `BossFightController` (máquina de fases del jefe), `SpawnSystem` (fábrica de
-  spawnables), `TutorialDirector` (secuencia guiada) y `CollisionSystem`
+  spawnables), `TutorialDirector` (secuencia guiada con **pausa enseñable**:
+  si el jugador no hace el gesto, el mundo frena hasta congelarse delante del
+  obstáculo y lo espera; las reglas puras viven en `game/tutorial_step.dart`)
+  y `CollisionSystem`
   (colisiones por profundidad). El estado que lee el HUD se publica como
   instantánea discreta (`hud_data.dart` → `ValueNotifier<HudData>`), así el HUD
   se reconstruye solo cuando algo cambia, no cada frame.
 - **HUD y overlays del runner** viven en archivos `part` propios
   (`runner_hud.dart`, `runner_overlays.dart`); `runner_page.dart` queda como
   orquestador delgado.
-- **Componentes** (`game/components/`): `PlayerComponent`, `ObstacleComponent`, `CoinComponent`, `PowerupComponent`, `BackgroundComponent`, `SceneryComponent` (escenografía lateral), `ScorePopupComponent`, `BossComponent` y `BossAttackComponent` (con sus `boss_painters`). Cada uno es un `Component`/`PositionComponent` de Flame que se dibuja por código.
+- **Componentes** (`game/components/`): `PlayerComponent`, `ObstacleComponent`, `CoinComponent`, `PowerupComponent`, `BackgroundComponent`, `SceneryComponent` (escenografía lateral), `ScorePopupComponent`, `TutorialHintComponent` (ayuda del tutorial: fantasma del corredor que enseña a saltar/agacharse y dedo que enseña el swipe), `BossComponent` y `BossAttackComponent` (con sus `boss_painters`). Cada uno es un `Component`/`PositionComponent` de Flame que se dibuja por código.
 - **Máquina de fases** (`GamePhase`): `running → bossIntro → bossFight → bossDefeated → victory`, gestionada en `_updateBossPhase(dt)`. Durante la pelea se dejan de generar obstáculos/monedas/power-ups, pero la escenografía sigue avanzando.
 - **Overlays de Flame** para el HUD (`hud`), la pantalla de fin de partida (`gameOver`) y la de victoria (`victory`), gestionados con `overlays.add/remove`.
 - **Colisiones manuales por profundidad**: no se usa el sistema de hitboxes de Flame; en su lugar `_checkDepthCollisions()` (obstáculos/monedas/power-ups) y `_checkBossAttacks()` (ataques del jefe) comparan `depth` y `lane`, lo que encaja con la perspectiva pseudo-3D.

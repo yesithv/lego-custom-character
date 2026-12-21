@@ -113,6 +113,9 @@ class AudioService {
   /// Sonido al atrapar el escudo: tono enérgico de power-up.
   void playShield() => _play('powerup.wav');
 
+  /// Refuerzo al superar un paso del tutorial guiado: el tono de logro.
+  void playTutorialSuccess() => _play('unlock.wav');
+
   /// Sonido al atrapar el imán: chispa magnética + destello de moneda para
   /// anticipar la lluvia de monedas que atraerá.
   void playMagnet() {
