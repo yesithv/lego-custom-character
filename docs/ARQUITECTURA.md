@@ -101,6 +101,7 @@ El BLoC recibe los usecases por constructor (no accede a repositorios directamen
 | `error/failures.dart` | Tipos de fallo para el manejo de errores. |
 | `error/error_reporting.dart` | Manejadores globales de errores (`FlutterError.onError`, `PlatformDispatcher.onError`); solo log local. |
 | `error/startup_error_app.dart` | Pantalla de Reintentar / Restablecer si los datos locales no se leen al arrancar. |
+| `widgets/app_text_field.dart` | `AppTextField`: campo de texto estándar. Cierra el teclado al tocar fuera, con "Listo" o con su botón ✓. Usarlo siempre en lugar de `TextField`. |
 
 ---
 

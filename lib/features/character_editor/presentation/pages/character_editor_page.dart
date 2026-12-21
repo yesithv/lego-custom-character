@@ -7,6 +7,7 @@ import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/test_mode/test_mode.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/widgets/app_text_field.dart';
 import '../../../../core/widgets/game_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../economy/domain/entities/part_catalog.dart';
@@ -258,7 +259,10 @@ class _PreviewSectionState extends State<_PreviewSection> {
                   ),
                 ),
                 const SizedBox(height: 6),
-                TextField(
+                // AppTextField: el teclado se cierra al tocar fuera (pestañas,
+                // opciones…), con "Listo" o con su botón ✓, para que no tape
+                // el resto del editor tras escribir el nombre.
+                AppTextField(
                   controller: _nameController,
                   // Límite de nombre: mantiene el título del editor corto para
                   // que los botones de acción tengan más espacio y sean grandes.

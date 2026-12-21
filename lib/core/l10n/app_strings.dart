@@ -89,6 +89,11 @@ const Map<String, Map<String, String>> kStrings = {
     'es': 'Cancelar', 'en': 'Cancel', 'pt': 'Cancelar',
     'de': 'Abbrechen', 'ru': 'Отмена', 'fr': 'Annuler',
   },
+  // Botón ✓ de los campos de texto (AppTextField): cierra el teclado.
+  'keyboard_done': {
+    'es': 'Listo', 'en': 'Done', 'pt': 'Pronto',
+    'de': 'Fertig', 'ru': 'Готово', 'fr': 'Terminé',
+  },
   // ── Error al arrancar (datos locales ilegibles) ───────────────────────────
   'startup_error_title': {
     'es': 'No se pudieron cargar tus datos',
