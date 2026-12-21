@@ -9,7 +9,8 @@ import '../brix_run_game.dart';
 
 enum PlayerState { running, jumping, sliding, dead }
 
-class PlayerComponent extends PositionComponent with HasGameReference<BrixRunGame> {
+class PlayerComponent extends PositionComponent
+    with HasGameReference<BrixRunGame>, RealTimeComponent {
   final CharacterAppearance appearance;
   int currentLane;
 
@@ -54,6 +55,16 @@ class PlayerComponent extends PositionComponent with HasGameReference<BrixRunGam
   /// tarde. 0.13 s deja el movimiento legible y aun así inmediato.
   static const double _laneChangeDuration = 0.13;
 
+  // Medidas y tiempos del cuerpo, públicos para que las ayudas del tutorial
+  // (el "fantasma" que enseña a saltar/agacharse) y sus tests usen los mismos
+  // valores que el corredor real.
+  static const double bodyWidth = _w;
+  static const double bodyHeight = _h;
+  static const double slideBodyHeight = _slideH;
+  static const double jumpLift = _jumpHeight;
+  static const double jumpDuration = _jumpDuration;
+  static const double slideDuration = _slideDuration;
+
   bool get isJumping => _state == PlayerState.jumping;
   bool get isSliding => _state == PlayerState.sliding;
   double get jumpProgress => _jumpProgress;
@@ -69,7 +80,10 @@ class PlayerComponent extends PositionComponent with HasGameReference<BrixRunGam
 
   @override
   void update(double dt) {
-    _runAnimTimer += dt;
+    // El corredor vive en tiempo real (RealTimeComponent), pero el ciclo de
+    // carrera sigue al mundo: con el tutorial esperando un gesto se queda
+    // quieto en pose, como una foto fija, en vez de correr sobre el sitio.
+    _runAnimTimer += dt * game.timeScale;
     if (_dashTimer > 0) _dashTimer -= dt;
 
     _updateLaneSlide(dt);

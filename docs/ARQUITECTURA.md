@@ -243,14 +243,17 @@ El corazón del runner es `lib/features/runner/presentation/game/brix_run_game.d
   `game/systems/`, declarados como `part` de la misma librería para operar sobre
   el estado del juego vía una referencia sin ampliar la API pública):
   `BossFightController` (máquina de fases del jefe), `SpawnSystem` (fábrica de
-  spawnables), `TutorialDirector` (secuencia guiada) y `CollisionSystem`
+  spawnables), `TutorialDirector` (secuencia guiada con **pausa enseñable**:
+  si el jugador no hace el gesto, el mundo frena hasta congelarse delante del
+  obstáculo y lo espera; las reglas puras viven en `game/tutorial_step.dart`)
+  y `CollisionSystem`
   (colisiones por profundidad). El estado que lee el HUD se publica como
   instantánea discreta (`hud_data.dart` → `ValueNotifier<HudData>`), así el HUD
   se reconstruye solo cuando algo cambia, no cada frame.
 - **HUD y overlays del runner** viven en archivos `part` propios
   (`runner_hud.dart`, `runner_overlays.dart`); `runner_page.dart` queda como
   orquestador delgado.
-- **Componentes** (`game/components/`): `PlayerComponent`, `ObstacleComponent`, `CoinComponent`, `PowerupComponent`, `BackgroundComponent`, `SceneryComponent` (escenografía lateral), `ScorePopupComponent`, `BossComponent` y `BossAttackComponent` (con sus `boss_painters`). Cada uno es un `Component`/`PositionComponent` de Flame que se dibuja por código.
+- **Componentes** (`game/components/`): `PlayerComponent`, `ObstacleComponent`, `CoinComponent`, `PowerupComponent`, `BackgroundComponent`, `SceneryComponent` (escenografía lateral), `ScorePopupComponent`, `TutorialHintComponent` (ayuda del tutorial: fantasma del corredor que enseña a saltar/agacharse y dedo que enseña el swipe), `BossComponent` y `BossAttackComponent` (con sus `boss_painters`). Cada uno es un `Component`/`PositionComponent` de Flame que se dibuja por código.
 - **Comodines con una sola fuente de verdad** (`game/components/powerup_badge.dart`): `PowerupType`, su identidad (`PowerupIdentity`: color + emoji) y `PowerupBadgePainter`, el único código que pinta un comodín. Lo comparten Flame (`PowerupComponent.render`) y Flutter (`widgets/powerup_slot.dart`, el casillero del tacómetro), así que la pista y el HUD son idénticos por construcción.
 - **Máquina de fases** (`GamePhase`): `running → bossIntro → bossFight → bossDefeated → victory`, gestionada en `_updateBossPhase(dt)`. Durante la pelea se dejan de generar obstáculos/monedas/power-ups, pero la escenografía sigue avanzando.
 - **Overlays de Flame** para el HUD (`hud`), la pantalla de fin de partida (`gameOver`) y la de victoria (`victory`), gestionados con `overlays.add/remove`.
