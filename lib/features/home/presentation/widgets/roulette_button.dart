@@ -1,3 +1,5 @@
+import '../../../../core/services/ui_feedback.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -113,7 +115,7 @@ class _RouletteButtonState extends State<RouletteButton>
             color: Colors.transparent,
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
-              onTap: widget.onTap,
+              onTap: UiFeedback.wrap(widget.onTap),
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: SizedBox(

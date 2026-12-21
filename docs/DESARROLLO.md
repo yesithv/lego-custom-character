@@ -176,9 +176,24 @@ El HUD y la pantalla de fin de partida son **overlays** de Flame (`hud`, `gameOv
 
 ## Audio
 
-`AudioService.instance` (singleton) reproduce efectos con un `AudioPlayer` por sonido (evita cortar efectos solapados). Métodos de efecto: `playJump`, `playCoin`, `playSlide`, `playHit`, `playPowerup`, `playUnlock`, `playRouletteSpin`, `playChestOpen`, `playShield`, `playMagnet`. Los efectos son ficheros `.wav` en `assets/audio/` (declarados en `pubspec.yaml`); para un sonido nuevo, añade el WAV y un método `playX()`.
+`AudioService.instance` (singleton) reproduce efectos con un **pool rotatorio** de reproductores por sonido (varias copias del mismo efecto suenan solapadas sin cortarse) precargado al arrancar (`preload()`). Métodos de efecto: `playJump`, `playCoin`, `playSlide`, `playHit`, `playPowerup`, `playUnlock`, `playChestOpen`, `playShield`, `playMagnet`, `playClick` (botones), `playRouletteSpin` (arranque de la ruleta), `playRouletteTick` (clac de la lengüeta) y `playRouletteWin` (fanfarria del premio). Los efectos son ficheros `.wav` en `assets/audio/` (declarados en `pubspec.yaml`); para un sonido nuevo, añade el WAV, su entrada en el mapa `_sfx` (con cuántas copias simultáneas necesita) y un método `playX()`.
 
-La **música de fondo** usa un reproductor propio en bucle: `playMusic(asset)` / `stopMusic()`, con volumen `0.55` (`_musicVolume`). El silencio se controla con dos banderas: `musicMuted` (solo música, alternable en caliente con `toggleMusicMute()`, sin cortar la pista) y `muteAll` (silencia todo). Los MP3 de música van en `assets/audio/music/`.
+La **música de fondo** usa un reproductor propio en bucle: `playMusic(asset)` / `stopMusic()`, con volumen `0.55` (`_musicVolume`). `setMusicVolumeScale(0..1)` la atenúa en caliente sin cortarla (la usa la ruleta al frenar; cada pista nueva arranca a 1 y repetir la misma atenuación no toca el canal de plataforma). El silencio se controla con dos banderas: `musicMuted` (solo música, alternable en caliente con `toggleMusicMute()`, sin cortar la pista) y `muteAll` (silencia todo). Los MP3 de música van en `assets/audio/music/`.
+
+Ambos reproductores están **tras interfaz** (`SfxPlayer`, `MusicPlayer`) con su implementación sobre `audioplayers`; los tests los sustituyen con `sfxPlayerFactory` / `musicPlayerFactory`.
+
+### Respuesta al pulsar (clic + efecto)
+
+**Todo botón de la app suena y vibra al pulsarlo**, siempre a través de `UiFeedback` (`core/services/ui_feedback.dart`), para que el clic sea igual en todas partes:
+
+- Botones (propios o de Material): `onTap: UiFeedback.wrap(accion)`. Con `null` (deshabilitado) devuelve `null`: un botón inactivo no suena.
+- Controles con valor (`Switch`, `PopupMenuButton`…): `UiFeedback.wrapValue(...)`; `TabBar`: `onTap: (_) => UiFeedback.tap()`.
+- Controles hechos a mano (`Container` + `GestureDetector`: chips, muestras de color): envuélvelos en `Pressable` (`core/widgets/pressable.dart`), que además los **hunde al pulsar y rebota al soltar** y ya hace el clic.
+- En un widget reutilizable que recibe `onTap`, aplica el clic **dentro** del widget (una vez), no en cada llamada, para no duplicarlo. No lo pongas en los `onTap: () {}` que solo absorben toques del fondo.
+
+### Sonidos sintetizados
+
+`tool/gen_ui_sfx.py` (solo stdlib, semilla fija, reproducible) genera `click.wav`, `roulette_tick.wav`, `roulette_spin.wav`, `roulette_win.wav` y la música en bucle de la ruleta `music/roulette_loop.wav` (WAV: sin el relleno de MP3 que rompería el bucle). Para retocarlos, cambia el script y ejecuta `python tool/gen_ui_sfx.py`.
 
 ## Añadir contenido de juego
 
@@ -204,8 +219,14 @@ La **música de fondo** usa un reproductor propio en bucle: `playMusic(asset)` /
   - `localization_test.dart` — detección de idioma, reserva a inglés, helpers de contenido y consistencia de las tablas de traducción (6 idiomas por clave).
   - `reward_pools_test.dart` — pools de recompensas (ruleta/cofres).
   - `roulette_button_test.dart` — botón de la ruleta diaria.
+  - `roulette_spin_test.dart` — física del giro: frenado, parada en el premio, clacs que se espacian y volumen de la música.
+  - `daily_roulette_page_test.dart` — giro completo en la página: arranque, música, clacs, atenuación, fanfarria y corte al salir.
+  - `audio_service_test.dart` — pools de efectos y política de la música (atenuación, silencio, reinicio).
+  - `pressable_test.dart` — `Pressable` y `UiFeedback` (clic, vibración, hundirse y rebotar, deshabilitado).
+  - `character_editor_feedback_test.dart` — los controles del editor suenan y tienen efecto de pulsación.
   - `portrait_orientation_test.dart` — bloqueo de orientación / `PortraitGate`.
 - Ejecuta `flutter test`.
+- **Audio en tests:** `test/flutter_test_config.dart` activa `AudioService.muteAll` en todos los tests (los botones hacen sonar el clic y, sin eso, cada toque intentaría crear reproductores nativos). Para comprobar **qué suena**, usa `AudioSpy.install()` / `uninstall()` de `test/support/audio_spies.dart`.
 - Al probar BLoCs, mockea los usecases/repositorios con `mocktail` y usa `blocTest` para verificar la secuencia de estados emitida.
 - Para probar el juego, `BrixRunGame` acepta `bossTriggerMeters` por constructor para provocar la pelea sin correr 2000 m reales.
 

@@ -92,7 +92,9 @@ El BLoC recibe los usecases por constructor (no accede a repositorios directamen
 | `di/storage_bootstrap.dart` | `openStorage`: abre las cajas con recuperación (ver [Arranque y errores](#arranque-y-errores)). |
 | `router/app_router.dart` | Configuración de `go_router` (rutas y redirecciones, reglas en `AppRouter.redirectFor`). |
 | `theme/app_theme.dart` | Temas claro/oscuro. Colores marca: amarillo Brix `#FFD700`, azul Brix `#0055A5`. Fuente `Nunito`. |
-| `services/audio_service.dart` | Singleton de audio con un `AudioPlayer` por efecto. |
+| `services/audio_service.dart` | Singleton de audio: pools de efectos precargados y música en bucle (atenuable), tras las interfaces `SfxPlayer` / `MusicPlayer`. |
+| `services/ui_feedback.dart` | `UiFeedback`: el clic + vibración de **todos** los botones (ver [DESARROLLO](DESARROLLO.md#respuesta-al-pulsar-clic--efecto)). |
+| `widgets/pressable.dart` | `Pressable`: convierte un control hecho a mano en «botón de pieza» (se hunde, rebota y suena). |
 | `l10n/` | Internacionalización a mano: `AppLocalizations`/`L10n`, tablas de traducción (`app_strings.dart`, `app_strings_extra.dart`). Ver [Internacionalización (i18n)](#internacionalización-i18n). |
 | `orientation/portrait_lock.dart` | Bloqueo de orientación vertical (nativo con `SystemChrome`; en web, `PortraitGate`). |
 | `test_mode/test_mode.dart` | Interruptor global del modo de prueba (inerte en release salvo `--dart-define=BRIX_TESTMODE=true`). |

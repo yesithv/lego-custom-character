@@ -44,6 +44,14 @@ La apariencia (`CharacterAppearance`) se compone por capas:
 
 El personaje se dibuja por código (formas y colores), no con sprites, y se guarda en Hive (caja `characters`).
 
+**Interfaz del editor (jerarquía H1 / H2).** La zona de ajustes se organiza como los encabezados de una página web, con los componentes de `character_editor/presentation/widgets/editor_navigation.dart`:
+
+- **H1 · Categoría** (`EditorCategoryTabBar`): Cabeza, Cabello, Torso, Piernas y Accesorios (`EditorCategory`), con icono + texto de 16 px y una píldora amarilla en la activa. La barra se desliza en horizontal si no caben todas (p. ej. en teléfonos).
+- **H2 · Sección** (`EditorSection` / `EditorSectionHeader`): cada grupo de ajustes (Color de piel, Ojos, Cejas…, y cada ranura de accesorio) va en su tarjeta, con barra de acento y título de 15 px; el título se anuncia como encabezado a los lectores de pantalla.
+- **Opción:** chips de 13 px.
+
+La escala tipográfica está en `EditorTypography` (H1 > H2 > opción) y la cubre `test/editor_navigation_test.dart`. Una categoría nueva se añade a `EditorCategory` (con su clave `tab_*` traducida) y a la `switch` de `_EditorTabs`.
+
 > **Estabilidad de enums:** Hive persiste los enums por **índice**, así que los valores nuevos se **añaden siempre al final** de cada enum (ver comentarios en `character.dart`). Nunca reordenes ni intercales valores: romperías los personajes ya guardados.
 
 ## Personajes precargados (presets)
@@ -288,6 +296,23 @@ Reclamable una vez por día natural (`canClaimRoulette` compara año/mes/día co
 | 500 monedas | 10 |
 
 Más accesorios **rare/epic** del catálogo (≈20 % del total), elegidos por peso de rareza.
+
+**Cómo se siente el giro** (`daily_roulette_page.dart` + física pura en
+`economy/presentation/animation/roulette_spin.dart`):
+
+- La rueda **sale disparada y frena poco a poco** hasta pararse en el centro del
+  segmento del premio (`RouletteDecelerationCurve`, 5,2 s, 7 vueltas): la
+  segunda mitad del tiempo recorre solo 1/8 del camino, así los últimos
+  segmentos pasan despacio, uno a uno.
+- Al lanzarla suena un zumbido de arranque y empieza una **música de feria** en
+  bucle (`music/roulette_loop.wav`) que se va **apagando al frenar** (sin llegar
+  al silencio; respeta el silencio de música).
+- Cada separación que pasa bajo el puntero hace **«clac»** y sacude la lengüeta
+  del puntero (`RouletteTickTracker`): carraca rápida al principio, clacs cada
+  vez más espaciados al frenar; en el tramo lento también vibran.
+- Al pararse: se corta la música, suena una **fanfarria**, vibra fuerte y salta
+  la tarjeta del premio. Salir con la rueda girando corta la música; mandar la
+  app a segundo plano la pausa (la rueda se congela) y vuelve al regresar.
 
 ### Cofres
 

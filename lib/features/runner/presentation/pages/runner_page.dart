@@ -11,6 +11,7 @@ import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/orientation/portrait_lock.dart';
 import '../../../../core/services/audio_service.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../analytics/domain/analytics_service.dart';
 import '../../../analytics/domain/entities/analytics_event.dart';
 import '../../../character_editor/domain/entities/character.dart';

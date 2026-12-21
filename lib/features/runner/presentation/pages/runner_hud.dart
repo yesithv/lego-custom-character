@@ -236,7 +236,7 @@ class _SquareChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: UiFeedback.wrap(onTap),
       child: Container(
         width: 40,
         height: 40,

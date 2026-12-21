@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/services/audio_service.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../character_editor/domain/entities/character.dart';
 import '../../../character_editor/presentation/widgets/character_preview.dart';
@@ -444,7 +445,7 @@ class _MusicPanel extends StatelessWidget {
               Switch(
                 value: enabled,
                 activeThumbColor: const Color(0xFFFFD700),
-                onChanged: onToggleEnabled,
+                onChanged: UiFeedback.wrapValue(onToggleEnabled),
               ),
             ],
           ),
@@ -457,7 +458,7 @@ class _MusicPanel extends StatelessWidget {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: GestureDetector(
-                  onTap: () => onSelect(i),
+                  onTap: UiFeedback.wrap(() => onSelect(i)),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 10),
@@ -559,7 +560,7 @@ class _TrackControl extends StatelessWidget {
       fg = Colors.white;
     }
     return GestureDetector(
-      onTap: onTap,
+      onTap: UiFeedback.wrap(onTap),
       child: Container(
         width: 38,
         height: 38,
@@ -590,7 +591,7 @@ class _RunButtonState extends State<_RunButton> {
       onTapDown: (_) => setState(() => _pressed = true),
       onTapUp: (_) => setState(() => _pressed = false),
       onTapCancel: () => setState(() => _pressed = false),
-      onTap: widget.onTap,
+      onTap: UiFeedback.wrap(widget.onTap),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 70),
         width: double.infinity,
@@ -651,7 +652,7 @@ class _CircleIconButton extends StatelessWidget {
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onTap,
+        onTap: UiFeedback.wrap(onTap),
         child: Padding(
           padding: const EdgeInsets.all(8),
           child: Icon(icon, color: Colors.white, size: 22),

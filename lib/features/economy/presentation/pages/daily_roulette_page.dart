@@ -8,11 +8,14 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/di/injection.dart';
 import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/services/audio_service.dart';
+import '../../../../core/services/ui_feedback.dart';
 import '../../../analytics/domain/analytics_service.dart';
 import '../../../analytics/domain/entities/analytics_event.dart';
 import '../../../character_editor/domain/entities/character.dart';
 import '../../domain/entities/reward.dart';
 import '../../domain/entities/wallet.dart';
+import '../animation/roulette_spin.dart';
 import '../bloc/wallet_bloc.dart';
 import '../bloc/wallet_event.dart';
 import '../bloc/wallet_state.dart';
@@ -73,29 +76,65 @@ class DailyRoulettePage extends StatefulWidget {
 }
 
 class _DailyRoulettePageState extends State<DailyRoulettePage>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+    with TickerProviderStateMixin {
+  static final _geometry = RouletteGeometry(segmentCount: _segments.length);
+  static const _curve = RouletteDecelerationCurve();
+  static const _spinDuration = Duration(milliseconds: 5200);
+
+  /// Música de feria que suena mientras la rueda gira (ver tool/gen_ui_sfx.py).
+  static const _spinMusic = 'music/roulette_loop.wav';
+
+  /// Por debajo de esta velocidad relativa cada clac también vibra: solo en
+  /// el tramo lento, donde los clacs van uno a uno (antes sería un zumbido).
+  static const _tactileTickSpeed = 0.2;
+
+  /// Giro de la lengüeta del puntero al golpear una clavija (radianes).
+  static const _flickAngle = 0.4;
+
+  late final AnimationController _controller;
+
+  /// Golpecito de la lengüeta del puntero en cada clac.
+  late final AnimationController _flick;
+  late final AppLifecycleListener _lifecycle;
   late Animation<double> _rotation;
+  final _ticks = RouletteTickTracker(segmentAngle: _geometry.segmentAngle);
 
   Reward? _pendingReward;
   bool _spinning = false;
   bool _done = false;
 
-  static const double _segmentAngle = (2 * pi) / 8;
-
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _controller = AnimationController(vsync: this, duration: _spinDuration)
+      ..addListener(_onSpinFrame);
+    _flick = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 3200),
+      duration: const Duration(milliseconds: 110),
     );
+    _lifecycle = AppLifecycleListener(onStateChange: _onLifecycleChange);
   }
 
   @override
   void dispose() {
+    // Salir con la rueda aún girando no puede dejar la música sonando.
+    if (_spinning && !_done) unawaited(AudioService.instance.stopMusic());
+    _lifecycle.dispose();
     _controller.dispose();
+    _flick.dispose();
     super.dispose();
+  }
+
+  /// En segundo plano Flutter deja de pintar frames: la rueda se congela y la
+  /// música seguiría sonando sobre otras apps. Se pausa y vuelve con la rueda.
+  void _onLifecycleChange(AppLifecycleState state) {
+    if (!_spinning || _done) return;
+    final audio = AudioService.instance;
+    if (state == AppLifecycleState.resumed) {
+      unawaited(audio.resumeMusic());
+    } else {
+      unawaited(audio.pauseMusic());
+    }
   }
 
   void _spin(Reward reward) {
@@ -105,26 +144,41 @@ class _DailyRoulettePageState extends State<DailyRoulettePage>
       _pendingReward = reward;
     });
 
-    final targetSegment = _segmentIndexForReward(reward);
-    // Pointer is at top (π * 1.5). Segment i starts at i * segmentAngle.
-    // We want segment center at top → end angle = -(i + 0.5) * segmentAngle
     final targetAngle =
-        -(targetSegment + 0.5) * _segmentAngle + (6 * 2 * pi); // 6 full spins
-
+        _geometry.targetAngleFor(_segmentIndexForReward(reward));
     _rotation = Tween<double>(begin: 0, end: targetAngle).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeInOutCubic,
-      ),
+      CurvedAnimation(parent: _controller, curve: _curve),
     );
+    _ticks.reset();
 
     HapticFeedback.mediumImpact();
-    _controller.forward(from: 0).then((_) {
-      if (mounted) {
-        HapticFeedback.heavyImpact();
-        setState(() => _done = true);
-      }
-    });
+    final audio = AudioService.instance;
+    audio.playRouletteSpin();
+    unawaited(audio.playMusic(_spinMusic));
+    _controller.forward(from: 0).then((_) => _onSpinEnd());
+  }
+
+  /// En cada frame del giro: clac (sonido + lengüeta + vibración en el tramo
+  /// lento) al pasar cada separación y música más baja según frena.
+  void _onSpinFrame() {
+    if (!_spinning || _done) return;
+    final t = _controller.value;
+    final speed = _curve.relativeSpeedAt(t);
+    if (_ticks.update(_rotation.value, _spinDuration * t)) {
+      AudioService.instance.playRouletteTick();
+      _flick.forward(from: 0);
+      if (speed < _tactileTickSpeed) HapticFeedback.selectionClick();
+    }
+    AudioService.instance.setMusicVolumeScale(rouletteMusicVolume(speed));
+  }
+
+  void _onSpinEnd() {
+    if (!mounted) return;
+    final audio = AudioService.instance;
+    unawaited(audio.stopMusic());
+    audio.playRouletteWin();
+    HapticFeedback.heavyImpact();
+    setState(() => _done = true);
   }
 
   @override
@@ -149,7 +203,7 @@ class _DailyRoulettePageState extends State<DailyRoulettePage>
             // Navigator.pop no tiene a dónde volver: usamos go-router al inicio.
             leading: IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () => context.goNamed('home'),
+              onPressed: UiFeedback.wrap(() => context.goNamed('home')),
             ),
             title: Text(
               '🎡 ${context.l10n.tr('roulette_title')}',
@@ -190,8 +244,16 @@ class _DailyRoulettePageState extends State<DailyRoulettePage>
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Pointer triangle
-                        const _Pointer(),
+                        // Puntero: la lengüeta se sacude con cada clac
+                        AnimatedBuilder(
+                          animation: _flick,
+                          builder: (_, child) => Transform.rotate(
+                            alignment: Alignment.topCenter,
+                            angle: -_flickAngle * sin(pi * _flick.value),
+                            child: child,
+                          ),
+                          child: const _Pointer(),
+                        ),
                         const SizedBox(height: 4),
                         // Spinning wheel con halo dorado que palpita al girar
                         AnimatedBuilder(
@@ -474,7 +536,7 @@ class _SpinButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(18),
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
-            onTap: onTap,
+            onTap: UiFeedback.wrap(onTap),
             child: SizedBox(
               width: double.infinity,
               height: 58,
