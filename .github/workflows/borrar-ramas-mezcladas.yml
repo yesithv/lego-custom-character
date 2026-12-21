@@ -1,0 +1,39 @@
+name: Borrar rama mezclada en dev
+
+# Al mergear un PR (fix-… / feat-…) en dev, borra su rama en GitHub.
+# - Solo actúa sobre PR mezclados con base dev: el PR dev → main no dispara
+#   nada, así que dev nunca se borra (además lo impide su ruleset).
+# - dev, main y gh-pages quedan excluidas aunque fueran el origen de un PR.
+# - Si la rama ya no existe (p. ej. la borró el ajuste "Automatically delete
+#   head branches"), termina en verde.
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - dev
+
+permissions:
+  contents: write   # borrar refs/heads/<rama>
+
+jobs:
+  borrar-rama:
+    name: Borrar rama mezclada
+    if: >-
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !contains(fromJSON('["dev", "main", "gh-pages"]'), github.event.pull_request.head.ref)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Borrar la rama del PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH" --silent; then
+            echo "Rama '$BRANCH' borrada."
+          elif ! gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" --silent 2>/dev/null; then
+            echo "La rama '$BRANCH' ya no existía."
+          else
+            echo "::error::No se pudo borrar la rama '$BRANCH'."
+            exit 1
+          fi

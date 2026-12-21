@@ -26,7 +26,9 @@ rama de cambio (`fix-…` / `feat-…`) ──PR──▶ `dev` ──PR──�
 1. Crear la rama del cambio desde `dev` (p. ej. `fix-icon`, `feat-tienda`)
 2. Hacer push de esa rama y crear el Pull Request con `mcp__github__create_pull_request` (base: `dev`)
 3. El usuario aprueba y mergea — Claude nunca mergea de forma autónoma
-4. Tras el merge en `dev`, el CI despliega el sitio de **pruebas** (`/dev/`)
+4. Tras el merge en `dev`, el CI despliega el sitio de **pruebas** (`/dev/`) y
+   borra la rama del cambio en GitHub (`borrar-ramas-mezcladas.yml`). La copia
+   local se limpia con `git fetch --prune` + `git branch -d <rama>`.
 5. Validado en `dev`, el usuario abre el PR `dev` → `main`; al mergear, el CI
    despliega el sitio **principal**. Los PR hacia `main` solo se aceptan desde `dev`.
 
@@ -46,6 +48,7 @@ rama de cambio (`fix-…` / `feat-…`) ──PR──▶ `dev` ──PR──�
 > Settings → Pages → Source → **Deploy from a branch** → rama: `gh-pages`, carpeta: `/ (root)`
 > Para que el check bloquee el merge: Settings → Branches → regla de `main` →
 > marcar **"PR a main solo desde dev"** como check obligatorio.
+> `dev` debe tener un ruleset con **Restrict deletions** para que nunca se borre.
 
 ## Stack técnico
 
