@@ -1,0 +1,71 @@
+name: "Bug Report"
+description: "Report a bug in Run For Win."
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug in Run For Win.
+        Please provide enough information to reproduce the issue.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug description
+      description: Describe the unexpected behavior.
+      placeholder: What went wrong?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Explain how to reproduce the bug.
+      placeholder: |
+        1. Open the game
+        2. Navigate to...
+        3. Perform...
+        4. Observe...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should happen instead?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Android
+        - iOS
+        - Web
+        - Multiple platforms
+        - Unknown
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Specify the version or commit if known.
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Logs and evidence
+      description: Add relevant logs, screenshots, or error messages.
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Any other useful information.
