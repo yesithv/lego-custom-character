@@ -1,0 +1,46 @@
+name: "Feature Request"
+description: "Suggest a new feature or improvement for Run For Win."
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+      description: What problem should this feature solve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the functionality you would like.
+    validations:
+      required: true
+
+  - type: textarea
+    id: player_value
+    attributes:
+      label: Player value
+      description: How will this improve the player experience?
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Suggested acceptance criteria
+      description: Describe how we can verify the feature works.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Describe other possible solutions.
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Add references, examples, or screenshots.
