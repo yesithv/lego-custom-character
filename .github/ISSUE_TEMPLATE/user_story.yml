@@ -1,0 +1,53 @@
+name: "User Story"
+description: "Create a structured user story for Run For Win."
+title: "[Story]: "
+labels: ["user-story"]
+body:
+  - type: input
+    id: persona
+    attributes:
+      label: User or player
+      description: Who needs this functionality?
+      placeholder: "As a player..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What does the user want to achieve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: benefit
+    attributes:
+      label: Benefit
+      description: Why is this valuable?
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Define observable and testable outcomes.
+      placeholder: |
+        - Given...
+        - When...
+        - Then...
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies
+      description: List related issues, components, or blockers.
+
+  - type: textarea
+    id: technical
+    attributes:
+      label: Technical considerations
+      description: Optional implementation notes or constraints.

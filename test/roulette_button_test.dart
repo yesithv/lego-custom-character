@@ -57,6 +57,17 @@ void main() {
     expect(_rotationOf(tester), 0.0);
   });
 
+  testWidgets('la ruleta mide 48 de alto, igual que el botón de Tienda', (
+    tester,
+  ) async {
+    await _pumpButton(tester, available: false);
+    final box = find.descendant(
+      of: find.byType(RouletteButton),
+      matching: find.byType(Container),
+    );
+    expect(tester.getSize(box.first).height, 48);
+  });
+
   testWidgets('al pasar a disponible arranca la animación', (tester) async {
     await _pumpButton(tester, available: false);
     await tester.pump(const Duration(milliseconds: 600));
