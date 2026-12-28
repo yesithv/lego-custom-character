@@ -117,7 +117,8 @@ class _RouletteButtonState extends State<RouletteButton>
               borderRadius: BorderRadius.circular(16),
               onTap: UiFeedback.wrap(widget.onTap),
               child: Padding(
-                padding: const EdgeInsets.all(8),
+                // 26 + 2×11 = 48: misma altura visible que el botón de Tienda.
+                padding: const EdgeInsets.all(11),
                 child: SizedBox(
                   width: 26,
                   height: 26,

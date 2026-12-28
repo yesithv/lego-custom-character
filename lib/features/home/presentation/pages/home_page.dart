@@ -601,12 +601,23 @@ class _DotGridPainter extends CustomPainter {
 class _HomeCoinBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: UiFeedback.wrap(() => context.pushNamed('wallet')),
-      child: const Padding(
-        padding: EdgeInsets.all(4),
-        child: WalletIcon(size: 54),
+    final radius = BorderRadius.circular(16);
+    // Mismo recuadro (54×48) que el botón de la Tienda para igualar su tamaño
+    // visible; la ilustración va centrada dentro.
+    return Material(
+      color: const Color(0xFF063574).withValues(alpha: 0.6),
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: const BorderSide(color: Color(0xFFA9743F), width: 2),
+      ),
+      child: InkWell(
+        borderRadius: radius,
+        onTap: UiFeedback.wrap(() => context.pushNamed('wallet')),
+        child: const SizedBox(
+          width: 54,
+          height: 48,
+          child: Center(child: WalletIcon(size: 46)),
+        ),
       ),
     );
   }
