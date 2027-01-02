@@ -9,23 +9,77 @@ class SpawnSystem {
   final BrixRunGame g;
   SpawnSystem(this.g);
 
-  void obstacle() {
-    final lane = g._rng.nextInt(3);
-    final roll = g._rng.nextDouble();
-    final type = roll < 0.20
-        ? ObstacleType.barrier
-        : roll < 0.35
-            ? ObstacleType.spike
-            : ObstacleType.block;
-    g.add(ObstacleComponent(lane: lane, type: type));
+  /// Obstáculos de la carrera en curso, en orden de aparición, y la distancia
+  /// (px) a la que nace cada uno. `null` hasta que empieza la carrera normal.
+  List<ObstacleMove>? _moves;
+  List<double> _spawnPoints = const [];
+  int _nextObstacle = 0;
 
-    // Caos zone: 20% chance of a second obstacle in a different lane
-    if (g.currentZone == RunnerZone.caos && g._rng.nextDouble() < 0.20) {
-      final otherLane = (lane + 1 + g._rng.nextInt(2)) % 3;
-      final t2 =
-          g._rng.nextDouble() < 0.3 ? ObstacleType.barrier : ObstacleType.block;
-      g.add(ObstacleComponent(lane: otherLane, type: t2));
+  /// Genera los obstáculos cuyo punto de la pista ya se alcanzó. Van por
+  /// distancia y no por tiempo para que siempre salga el plan completo antes
+  /// del jefe: el turbo recorre la pista en menos tiempo y dejaría el reparto
+  /// a medias.
+  void advanceObstacles() {
+    final moves = _moves ??= _planObstacles();
+    while (_nextObstacle < moves.length &&
+        g._distanceTraveled >= _spawnPoints[_nextObstacle]) {
+      _obstacle(moves[_nextObstacle]);
+      _nextObstacle++;
     }
+  }
+
+  /// Olvida el plan: la próxima carrera vuelve a barajar.
+  void resetObstacles() {
+    _moves = null;
+    _spawnPoints = const [];
+    _nextObstacle = 0;
+  }
+
+  /// Recorre por adelantado lo que queda de pista con la cadencia del juego
+  /// para saber cuántos obstáculos le tocan, y los reparte a partes iguales.
+  List<ObstacleMove> _planObstacles() {
+    const dt = 1 / 60;
+    final finish = g.bossTriggerMeters * 100.0;
+    final points = <double>[];
+    var distance = g._distanceTraveled;
+    var speed = g.speed;
+    var speedTimer = g._speedTimer;
+    var timer = 0.0;
+    while ((distance += speed * dt) < finish) {
+      speedTimer += dt;
+      if (speedTimer >= BrixRunGame._speedRampInterval) {
+        speed = BrixRunGame._rampedSpeed(speed);
+        speedTimer = 0;
+      }
+      timer += dt;
+      final zone = BrixRunGame._zoneAt((distance / 100).floor());
+      if (timer >= _obstacleInterval(speed, zone)) {
+        points.add(distance);
+        timer = 0;
+      }
+    }
+    _spawnPoints = points;
+    return balancedMoves(points.length, g._rng);
+  }
+
+  /// Segundos entre obstáculos. En `caos` salen un 20 % más seguidos: es la
+  /// misma cantidad que daba de media el antiguo 20 % de probabilidad de un
+  /// segundo obstáculo simultáneo, que no cabe con obstáculos que cruzan la
+  /// pista.
+  static double _obstacleInterval(double speed, RunnerZone zone) {
+    final interval =
+        (2.2 - (speed + BrixRunGame._zoneBonus(zone)) / 900).clamp(0.65, 2.2);
+    return zone == RunnerZone.caos ? interval / 1.2 : interval;
+  }
+
+  void _obstacle(ObstacleMove move) {
+    final type = switch (move) {
+      ObstacleMove.right || ObstacleMove.left => ObstacleType.wall,
+      ObstacleMove.jump =>
+        g._rng.nextBool() ? ObstacleType.block : ObstacleType.spike,
+      ObstacleMove.duck => ObstacleType.overhead,
+    };
+    g.add(ObstacleComponent.forMove(move, type: type));
   }
 
   void coin() {

@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 import 'package:flutter/material.dart' hide Image;
 
 import '../../../domain/entities/boss_config.dart';
+import '../../../domain/entities/obstacle_mix.dart';
 import '../brix_run_game.dart';
 import 'boss_painters.dart';
 
@@ -279,8 +280,11 @@ class BossAttackComponent extends PositionComponent
     with HasGameReference<BrixRunGame> {
   final BossAttackKind kind;
 
-  /// Carril del proyectil; los ataques a lo ancho (onda/barrido) lo ignoran.
-  final int lane;
+  /// Carriles del proyectil; los ataques a lo ancho (onda/barrido) los ignoran.
+  final List<int> lanes;
+
+  /// Movimiento que exige; `null` si no salió del reparto de la pelea.
+  final ObstacleMove? move;
 
   double depth;
   bool dodged = false;
@@ -311,9 +315,24 @@ class BossAttackComponent extends PositionComponent
 
   BossAttackComponent({
     required this.kind,
-    this.lane = 1,
+    int lane = 1,
     this.depth = BossComponent.fightDepth,
-  }) : super(size: Vector2(1, 1), priority: 40);
+  })  : lanes = [lane],
+        move = null,
+        super(size: Vector2(1, 1), priority: 40);
+
+  /// Ataque que se esquiva con [move]. Los laterales son proyectiles en los
+  /// carriles bloqueados: juntos forman un solo ataque.
+  BossAttackComponent.forMove(
+    ObstacleMove this.move, {
+    this.depth = BossComponent.fightDepth,
+  })  : lanes = move.blockedLanes,
+        kind = switch (move) {
+          ObstacleMove.right || ObstacleMove.left => BossAttackKind.projectile,
+          ObstacleMove.jump => BossAttackKind.shockwave,
+          ObstacleMove.duck => BossAttackKind.sweep,
+        },
+        super(size: Vector2(1, 1), priority: 40);
 
   @override
   void onMount() {
@@ -340,7 +359,7 @@ class BossAttackComponent extends PositionComponent
     final s = game.perspectiveScale(depth);
     if (kind == BossAttackKind.projectile) {
       size = Vector2(_projSize * s, _projSize * s);
-      final ground = game.perspectivePos(lane, depth);
+      final ground = game.perspectivePos(lanes.first, depth);
       // Vuela ligeramente por encima del suelo
       position =
           Vector2(ground.x - size.x / 2, ground.y - size.y - 10 * s);
@@ -360,6 +379,19 @@ class BossAttackComponent extends PositionComponent
 
   @override
   void render(Canvas canvas) {
+    if (kind != BossAttackKind.projectile) {
+      _paint(canvas);
+      return;
+    }
+    for (final lane in lanes) {
+      canvas.save();
+      canvas.translate((lane - lanes.first) * game.laneSep * depth, 0);
+      _paint(canvas);
+      canvas.restore();
+    }
+  }
+
+  void _paint(Canvas canvas) {
     paintBossAttack(
       canvas,
       Size(size.x, size.y),

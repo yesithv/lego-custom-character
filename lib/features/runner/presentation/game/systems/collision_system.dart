@@ -27,7 +27,7 @@ class CollisionSystem {
       }
 
       // Otro carril: pasa de largo, cuenta como esquivado.
-      if (obs.lane != playerLane) {
+      if (!obs.lanes.contains(playerLane)) {
         obs.evaded = true;
         g.evadedObstacle();
         continue;
@@ -35,10 +35,12 @@ class CollisionSystem {
 
       // Mismo carril: ¿lo está librando el jugador en este instante?
       // Las barreras colgantes (overhead) NO se pueden saltar: solo agacharse.
+      // Los muros (wall) ni se saltan ni se pasan agachado: cambiar de carril.
       final jumpingClear = g._player.isJumping &&
           g._player.jumpProgress > 0.10 &&
           g._player.jumpProgress < 0.90 &&
-          obs.type != ObstacleType.overhead;
+          obs.type != ObstacleType.overhead &&
+          obs.type != ObstacleType.wall;
       // Deslizarse pasa por debajo de las barreras (bajas o colgantes).
       final slidingClear = g._player.isSliding &&
           (obs.type == ObstacleType.barrier ||
