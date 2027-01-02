@@ -13,6 +13,7 @@ import '../../../../core/services/audio_service.dart';
 import '../../../../core/test_mode/test_mode.dart';
 import '../../../character_editor/domain/entities/character.dart';
 import '../../domain/entities/boss_config.dart';
+import '../../domain/entities/obstacle_mix.dart';
 import '../../domain/entities/world_config.dart';
 import 'components/background_component.dart';
 import 'components/boss_component.dart';
@@ -116,7 +117,7 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   int bossBonusScore = 0;
 
   static const int maxBossHearts = 3;
-  static const double _chargePerDodge = 0.2;
+  static const double _chargePerDodge = 0.25;
   // Recompensa por derrotar al jefe (el mayor logro de la partida). Antes eran
   // 500, pero eso inflaba la economía (una sola victoria compraba cualquier
   // cosmético y desbloqueaba el 2.º mundo). Con 200 la victoria sigue siendo un
@@ -185,7 +186,6 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
 
   double _distanceTraveled = 0;
   double _speedTimer = 0;
-  double _obstacleTimer = 0;
   double _coinTimer = 0;
   double _sceneryTimer = 0;
 
@@ -341,17 +341,29 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
   /// cubre el primer ~40 % de la pista inicial y `caos` empieza pasado el largo
   /// de esa pista, así que solo lo ven los mundos avanzados. Valores previos:
   /// 500/1500 (pistas de 1200-2500 m) y 400/1200 (pistas de 960-2000 m).
-  RunnerZone get currentZone {
+  RunnerZone get currentZone => _zoneAt(meters);
+
+  static RunnerZone _zoneAt(int meters) {
     if (meters < 200) return RunnerZone.inicio;
     if (meters < 600) return RunnerZone.nucleo;
     return RunnerZone.caos;
   }
 
-  double get _zoneSpeedBonus {
-    if (currentZone == RunnerZone.nucleo) return 60;
-    if (currentZone == RunnerZone.caos) return 160;
-    return 0;
-  }
+  static double _zoneBonus(RunnerZone zone) => switch (zone) {
+        RunnerZone.inicio => 0,
+        RunnerZone.nucleo => 60,
+        RunnerZone.caos => 160,
+      };
+
+  // Speed ramp: +12 px/s every 5 s, capped at 900
+  static const double _speedRampInterval = 5.0;
+  static double _rampedSpeed(double speed) =>
+      (speed + 12).clamp(220, 900).toDouble();
+
+  /// Obstáculos que trae esta carrera, en orden de aparición. Vacío hasta que
+  /// empieza la carrera normal (tras el tutorial, si lo hay).
+  List<ObstacleMove> get plannedObstacles =>
+      List.unmodifiable(_spawn._moves ?? const <ObstacleMove>[]);
 
   BrixRunGame({
     required this.appearance,
@@ -416,13 +428,11 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
     meters = (_distanceTraveled / 100).floor();
     _recomputeScore();
 
-    // Speed ramp: +12 px/s every 5 s, capped at 900
     _speedTimer += dt;
-    if (_speedTimer >= 5.0) {
-      speed = (speed + 12).clamp(220, 900);
+    if (_speedTimer >= _speedRampInterval) {
+      speed = _rampedSpeed(speed);
       _speedTimer = 0;
     }
-    final effectiveSpeed = speed + _zoneSpeedBonus;
 
     if (phase == GamePhase.running) {
       if (_tutorialActive) {
@@ -431,12 +441,7 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
         _tutorial.advance(dt);
       } else {
         // Obstacle spawning
-        _obstacleTimer += dt;
-        final spawnInterval = (2.2 - effectiveSpeed / 900).clamp(0.65, 2.2);
-        if (_obstacleTimer >= spawnInterval) {
-          _spawn.obstacle();
-          _obstacleTimer = 0;
-        }
+        _spawn.advanceObstacles();
 
         // Power-up spawning
         _powerupTimer += dt;
@@ -827,7 +832,8 @@ class BrixRunGame extends FlameGame with ChangeNotifier, KeyboardEvents {
     speed = 220.0;
     _distanceTraveled = 0;
     _speedTimer = 0;
-    _obstacleTimer = 0;
+    _spawn.resetObstacles();
+    _bossFight.reset();
     _coinTimer = 0;
     _powerupTimer = 0;
     _sceneryTimer = 0;

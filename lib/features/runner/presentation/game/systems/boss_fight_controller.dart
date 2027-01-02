@@ -11,6 +11,21 @@ class BossFightController {
   final BrixRunGame g;
   BossFightController(this.g);
 
+  /// Ataques de cada tanda: uno de cada movimiento. Coincide con los esquives
+  /// que llenan la embestida ([BrixRunGame._chargePerDodge]), así que una pelea
+  /// limpia es exactamente una tanda por corazón (antes eran 5 ataques por
+  /// corazón: 15 en total, que no es divisible por 4).
+  static const int _salvoSize = 4;
+
+  /// Lo que queda por lanzar de la tanda en curso.
+  final List<ObstacleMove> _salvo = [];
+
+  /// La tanda siguiente espera a que la anterior se resuelva: si no, la
+  /// embestida borraría ataques ya lanzados y rompería el reparto.
+  bool get _readyToAttack => _salvo.isNotEmpty || g.activeBossAttacks.isEmpty;
+
+  void reset() => _salvo.clear();
+
   /// Avanza la máquina de fases: running → intro → pelea → derrota → victoria.
   void updatePhase(double dt) {
     switch (g.phase) {
@@ -23,7 +38,7 @@ class BossFightController {
         }
       case GamePhase.bossFight:
         g._attackTimer += dt;
-        if (g._attackTimer >= _attackInterval) {
+        if (g._attackTimer >= _attackInterval && _readyToAttack) {
           _spawnBossAttack();
           g._attackTimer = 0;
         }
@@ -57,23 +72,10 @@ class BossFightController {
   }
 
   void _spawnBossAttack() {
-    final kind = g.bossConfig.attackForRoll(g._rng.nextDouble());
-    final lane = g._rng.nextInt(3);
+    if (_salvo.isEmpty) _salvo.addAll(balancedMoves(_salvoSize, g._rng));
     final startDepth = g._boss?.depth ?? BossComponent.fightDepth;
     g._boss?.lunge(); // el jefe se lanza al atacar → pelea con más movimiento
-    g.add(BossAttackComponent(kind: kind, lane: lane, depth: startDepth));
-
-    // Enfurecido lanza a veces un segundo proyectil en otro carril
-    if (g.bossHearts < g.bossMaxHearts &&
-        kind == BossAttackKind.projectile &&
-        g._rng.nextDouble() < 0.35) {
-      final otherLane = (lane + 1 + g._rng.nextInt(2)) % 3;
-      g.add(BossAttackComponent(
-        kind: BossAttackKind.projectile,
-        lane: otherLane,
-        depth: startDepth,
-      ));
-    }
+    g.add(BossAttackComponent.forMove(_salvo.removeLast(), depth: startDepth));
   }
 
   void _checkBossAttacks() {
@@ -94,8 +96,9 @@ class BossFightController {
             g._player.jumpProgress > 0.10 &&
             g._player.jumpProgress < 0.90;
         final bool hits = switch (atk.kind) {
-          // Proyectil: golpea en su carril salvo que estés en el aire
-          BossAttackKind.projectile => atk.lane == playerLane && !jumping,
+          // Proyectil: golpea en sus carriles salvo que estés en el aire
+          BossAttackKind.projectile =>
+            atk.lanes.contains(playerLane) && !jumping,
           // Onda de choque: cubre toda la pista — hay que saltarla
           BossAttackKind.shockwave => !jumping,
           // Barrido alto: cubre toda la pista — hay que deslizarse
@@ -128,6 +131,7 @@ class BossFightController {
 
   void _performDash() {
     g.dashCharge = 0;
+    g._attackTimer = 0;
     g.bossHearts = (g.bossHearts - 1).clamp(0, g.bossMaxHearts);
     g.bossBonusScore += BrixRunGame._dashScoreBonus;
     g._recomputeScore();

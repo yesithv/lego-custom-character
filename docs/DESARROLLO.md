@@ -199,7 +199,7 @@ Ambos reproductores están **tras interfaz** (`SfxPlayer`, `MusicPlayer`) con su
 ## Añadir contenido de juego
 
 - **Mundo:** añade su entrada en `world_config.dart` (`WorldColors`, incluidos colores de obstáculo), su `BossConfig` en `boss_config.dart`, y sus metadatos/estado en `world_selection_page.dart` (`WorldData`).
-- **Jefe:** cada mundo mapea a un `BossConfig` (nombre, emoji, colores y pesos de ataque). El comportamiento vive en `BossComponent`/`BossAttackComponent`; los tres tipos de ataque (`projectile`, `shockwave`, `sweep`) ya están cableados a los controles.
+- **Jefe:** cada mundo mapea a un `BossConfig` (nombre, emoji y colores). El comportamiento vive en `BossComponent`/`BossAttackComponent`; los tres tipos de ataque (`projectile`, `shockwave`, `sweep`) ya están cableados a los controles.
 - **Pista de música (por mundo):** la música es temática de cada mundo y se elige en la pantalla previa a correr. En el MVP v1 hay **2 pistas por mundo** (16 en total), declaradas en `worldMusicCatalog` (`runner/domain/entities/world_music.dart`), cada una con su MP3 en `assets/audio/music/<mundo>_<n>.mp3`. Los nombres/descripciones mostrados se traducen (claves `music_<id>_name`/`_desc`). El flujo de producción actual (Suno + REAPER) y los prompts están en [`MUSICA.md`](MUSICA.md); `tool/gen_music.py` es el sintetizador chiptune **anterior** (los audios ya no se generan con él). La v2 contempla volver a 4 pistas por mundo (ver `MUSICA.md`).
 - **Preset:** añade un `PresetCharacter` a la lista de `preset_characters.dart` con su `collection`; aparecerá automáticamente en `/presets`.
 - **Accesorio / pieza:** añade un `CatalogEntry` a `part_catalog.dart` en la ranura y rareza correctas (el coste se deriva de la rareza).

@@ -122,7 +122,7 @@ La dificultad aumenta según los metros recorridos (`meters`):
 |------|-------|--------------------|-------|
 | `inicio` | 0–199 m | +0 | — |
 | `nucleo` | 200–599 m | +60 | — |
-| `caos` | ≥ 600 m | +160 | 20% de probabilidad de un segundo obstáculo en otro carril |
+| `caos` | ≥ 600 m | +160 | Obstáculos un 20% más seguidos |
 
 > Los umbrales se mueven con la longitud de las pistas (`worldTrackMeters` en
 > `world_config.dart`) para que la progresión caiga siempre en el mismo punto
@@ -133,7 +133,10 @@ La dificultad aumenta según los metros recorridos (`meters`):
 
 - **Velocidad inicial:** `220 px/s`. Sube `+12` cada `5 s`, con tope en `900`.
 - **Velocidad efectiva** = `speed + bonus de zona`.
-- **Obstáculos:** intervalo de spawn = `(2.2 - velEfectiva/900)` acotado a `[0.65, 2.2]` s. Tipos por probabilidad: barrera 20%, pincho 15%, bloque 65%.
+- **Obstáculos:** intervalo de spawn = `(2.2 - velEfectiva/900)` acotado a `[0.65, 2.2]` s (÷1.2 en `caos`). Al empezar la carrera normal (tras el tutorial), `SpawnSystem` calcula con esa cadencia cuántos obstáculos caben hasta el jefe, baja al múltiplo de 4 y los reparte **a partes iguales y en orden aleatorio** (`balancedMoves`, `obstacle_mix.dart`); se vuelve a barajar en cada carrera. Nacen por **distancia**, así que el turbo no altera el reparto:
+  - **Derecha / izquierda:** muros (`wall`) en dos carriles; solo queda libre el extremo de ese lado.
+  - **Saltar:** bloques o pinchos en los 3 carriles.
+  - **Agacharse:** barreras colgantes (`overhead`) en los 3 carriles.
 - **Monedas:** una cada `0.9 s`, en carril aleatorio.
 - **Power-ups:** uno cada `12 s`, de **tres tipos equiprobables** (shield / magnet / boost, 1/3 cada uno; `PowerupType.values[_rng.nextInt(3)]`).
 - **Escenografía lateral:** `SceneryComponent` a los lados de la pista cada `0.55 s` (variantes temáticas por mundo). Se siembra al inicio para que el mundo no arranque vacío.
@@ -147,8 +150,8 @@ Detección manual por proximidad de profundidad (`_checkDepthCollisions`), no po
 - El obstáculo se resuelve al cruzar el **plano del corredor** (`_collisionDepth = 1.0`), que se dibuja justo a la altura de `playerBaseY` (ver invariante en [Perspectiva pseudo-3D](#perspectiva-pseudo-3d)): el golpe ocurre donde está el personaje, no en un punto fijo de la pantalla.
 - Ventana de impacto de monedas/power-ups: `depth ∈ [0.87, 1.11]` **y** mismo carril que el jugador.
 - Un obstáculo se marca como **evadido** al superar `depth ≥ 1.16` sin colisión.
-- **Salto:** con `jumpProgress ∈ (0.10, 0.90)` se libran **todos** los obstáculos.
-- **Deslizamiento:** solo libra las **barreras** (`ObstacleType.barrier`).
+- **Salto:** con `jumpProgress ∈ (0.10, 0.90)` se libran los obstáculos de suelo (no las barreras colgantes ni los muros).
+- **Deslizamiento:** solo libra las **barreras** (`barrier` y `overhead`).
 - **Monedas:** se recogen en la ventana de impacto si coinciden de carril; con **imán** activo también valen los carriles adyacentes (`|lane - playerLane| == 1`).
 
 ### Puntuación
@@ -225,14 +228,15 @@ running → bossIntro → bossFight → bossDefeated → victory
 ### Corazones, ataques y embestida
 
 - El jefe tiene **3 corazones** (`maxBossHearts`).
-- **Cada ataque esquivado** carga la embestida `+0.2` (`_chargePerDodge`). Al llegar a `1.0` el jugador **embiste** automáticamente: quita **1 corazón**, suma **+400** al score y limpia los ataques en vuelo.
-- El jefe se **enfurece** al perder corazones: el intervalo entre ataques baja de `1.15 s → 0.90 s → 0.70 s`. Enfurecido, a veces lanza un segundo proyectil en otro carril (35% en ataques de proyectil).
+- **Cada ataque esquivado** carga la embestida `+0.25` (`_chargePerDodge`). Al llegar a `1.0` el jugador **embiste** automáticamente: quita **1 corazón**, suma **+400** al score y limpia los ataques en vuelo.
+- El jefe se **enfurece** al perder corazones: el intervalo entre ataques baja de `1.15 s → 0.90 s → 0.70 s`.
+- Los ataques salen en **tandas de 4** en orden aleatorio, una de cada movimiento (derecha, izquierda, saltar, agacharse). Una pelea sin golpes son 12 ataques, una tanda por corazón; cada golpe recibido obliga a esquivar más. La tanda siguiente espera a que se resuelva la anterior.
 
 ### Tipos de ataque (cada uno se contrarresta con un control)
 
 | Ataque | Cómo se esquiva |
 |--------|-----------------|
-| `projectile` | Viaja por un carril → **cambiar de carril** (o saltar). |
+| `projectile` | Ocupa dos carriles y deja libre un extremo → **moverse hacia ese lado** (o saltar). |
 | `shockwave` | Onda baja a todo lo ancho → **saltar**. |
 | `sweep` | Barrido alto a todo lo ancho → **deslizarse**. |
 
@@ -248,7 +252,7 @@ Al vencer al jefe: **+200 monedas** (`victoryCoinBonus`) y **+2500** al score (`
 
 ### Jefes por mundo
 
-`boss_config.dart` define un jefe por mundo, cada uno con nombre, emoji, colores y **pesos de ataque** propios (su "personalidad"):
+`boss_config.dart` define un jefe por mundo, cada uno con nombre, emoji y colores propios:
 
 | Mundo | Jefe |
 |-------|------|

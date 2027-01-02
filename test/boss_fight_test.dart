@@ -99,16 +99,16 @@ void main() {
     expect(game.children.whereType<BossAttackComponent>(), isNotEmpty);
   });
 
-  testWidgets('5 esquives llenan la carga y embisten: el jefe pierde un corazón',
+  testWidgets('4 esquives llenan la carga y embisten: el jefe pierde un corazón',
       (tester) async {
     final game = await startGame(tester);
     await pumpUntil(tester, () => game.phase == GamePhase.bossFight);
     expect(game.phase, GamePhase.bossFight);
 
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 3; i++) {
       game.onAttackDodged();
     }
-    expect(game.dashCharge, closeTo(0.8, 0.001));
+    expect(game.dashCharge, closeTo(0.75, 0.001));
     expect(game.bossHearts, BrixRunGame.maxBossHearts);
 
     game.onAttackDodged();
@@ -212,12 +212,6 @@ void main() {
     ]) {
       final cfg = bossFor(worldId);
       names.add(cfg.name);
-      final total =
-          cfg.projectileWeight + cfg.shockwaveWeight + cfg.sweepWeight;
-      expect(total, greaterThan(0), reason: 'pesos de $worldId');
-      // El reparto de ataques cubre los tres tipos según el roll
-      expect(cfg.attackForRoll(0.0), BossAttackKind.projectile);
-      expect(cfg.attackForRoll(0.999), BossAttackKind.sweep);
     }
     expect(names.length, 8, reason: 'los 8 jefes tienen nombres únicos');
   });

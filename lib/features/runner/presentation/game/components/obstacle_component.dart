@@ -4,6 +4,7 @@ import 'package:flame/components.dart';
 import 'package:flutter/material.dart' hide Image;
 
 import '../../../../character_editor/presentation/widgets/appearance_colors.dart';
+import '../../../domain/entities/obstacle_mix.dart';
 import '../../../domain/entities/world_config.dart';
 import '../../../../../core/rendering/glow.dart';
 import '../brix_run_game.dart';
@@ -12,13 +13,20 @@ import '../brix_run_game.dart';
 /// - [block]/[spike]: de suelo — se libran saltando o cambiando de carril.
 /// - [barrier]: baja y ancha — se libra agachándose (o saltando/carril).
 /// - [overhead]: **colgante alto** — se libra SOLO agachándose (no se puede
-///   saltar). Se usa en el tutorial para enseñar a agacharse de forma
-///   inequívoca.
-enum ObstacleType { block, barrier, spike, overhead }
+///   saltar), de forma inequívoca.
+/// - [wall]: bloque + colgante — ni se salta ni se pasa agachado: se libra SOLO
+///   cambiando de carril (el mismo muro que enseña el tutorial).
+enum ObstacleType { block, barrier, spike, overhead, wall }
 
 class ObstacleComponent extends PositionComponent
     with HasGameReference<BrixRunGame> {
-  final int lane;
+  /// Carriles que ocupa. Aunque cubra varios, es UN solo obstáculo: se resuelve
+  /// una vez y suma una vez a la racha.
+  final List<int> lanes;
+
+  /// Movimiento que exige; `null` si no salió del reparto de la carrera.
+  final ObstacleMove? move;
+
   final ObstacleType type;
 
   /// Obstáculo de la secuencia guiada del tutorial: nunca es letal (solo enseña).
@@ -41,14 +49,14 @@ class ObstacleComponent extends PositionComponent
   double get _baseW => switch (type) {
         ObstacleType.barrier => _barrierW,
         ObstacleType.spike => _spikeW,
-        ObstacleType.overhead => _overheadW,
+        ObstacleType.overhead || ObstacleType.wall => _overheadW,
         _ => _blockW,
       };
 
   double get _baseH => switch (type) {
         ObstacleType.barrier => _barrierH,
         ObstacleType.spike => _spikeH,
-        ObstacleType.overhead => _overheadH,
+        ObstacleType.overhead || ObstacleType.wall => _overheadH,
         _ => _blockH,
       };
 
@@ -58,11 +66,23 @@ class ObstacleComponent extends PositionComponent
   /// (0 = horizonte, 1 = plano del jugador). Por defecto nace en el horizonte;
   /// es útil para pruebas de colisión deterministas sin simular toda la llegada.
   ObstacleComponent({
-    required this.lane,
+    required int lane,
     required this.type,
     this.tutorial = false,
     double initialDepth = 0.0,
-  })  : _depth = initialDepth,
+  })  : lanes = [lane],
+        move = null,
+        _depth = initialDepth,
+        super(size: Vector2(1, 1), priority: 5);
+
+  /// Obstáculo de la carrera: ocupa los carriles que bloquea [move].
+  ObstacleComponent.forMove(
+    ObstacleMove this.move, {
+    required this.type,
+    double initialDepth = 0.0,
+  })  : lanes = move.blockedLanes,
+        tutorial = false,
+        _depth = initialDepth,
         super(size: Vector2(1, 1), priority: 5);
 
   @override
@@ -86,7 +106,7 @@ class ObstacleComponent extends PositionComponent
 
   void _syncTransform() {
     final s = game.perspectiveScale(_depth);
-    final groundPos = game.perspectivePos(lane, _depth);
+    final groundPos = game.perspectivePos(lanes.first, _depth);
     size = Vector2(_baseW * s, _baseH * s);
     // groundPos.y is where the object's bottom touches the ground
     position = Vector2(groundPos.x - size.x / 2, groundPos.y - size.y);
@@ -95,15 +115,34 @@ class ObstacleComponent extends PositionComponent
 
   @override
   void render(Canvas canvas) {
+    // El componente se sitúa en su primer carril; el resto se dibuja al lado.
+    for (final lane in lanes) {
+      canvas.save();
+      canvas.translate((lane - lanes.first) * game.laneSep * _depth, 0);
+      _renderPiece(canvas);
+      canvas.restore();
+    }
+  }
+
+  void _renderPiece(Canvas canvas) {
     final colors = colorsFor(game.worldId);
     switch (type) {
       case ObstacleType.block:
-        _renderBlock(canvas, colors.obstacleBlock);
+        _renderBlock(canvas, colors.obstacleBlock, size.x, size.y);
       case ObstacleType.barrier:
         _renderBarrier(canvas, colors.obstacleBarrier);
       case ObstacleType.spike:
         _renderSpike(canvas, colors.obstacleSpike);
       case ObstacleType.overhead:
+        _renderOverhead(canvas, colors.obstacleBarrier);
+      case ObstacleType.wall:
+        // Bloque apoyado en el suelo, centrado bajo la barrera colgante.
+        final w = size.x * _blockW / _overheadW;
+        final h = size.y * _blockH / _overheadH;
+        canvas.save();
+        canvas.translate((size.x - w) / 2, size.y - h);
+        _renderBlock(canvas, colors.obstacleBlock, w, h);
+        canvas.restore();
         _renderOverhead(canvas, colors.obstacleBarrier);
     }
   }
@@ -168,9 +207,7 @@ class ObstacleComponent extends PositionComponent
   // ─────────────────────────────────────────────────────────────────
   //  BLOCK RENDERING (Mini objects / themes per world)
   // ─────────────────────────────────────────────────────────────────
-  void _renderBlock(Canvas canvas, Color color) {
-    final w = size.x;
-    final h = size.y;
+  void _renderBlock(Canvas canvas, Color color, double w, double h) {
     final world = game.worldId;
 
     if (world == 'brix_city') {
